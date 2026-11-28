@@ -1,0 +1,1812 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة المتجر والمخزون - النسخة المتكاملة (850 صنف)</title>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --primary: #0f766e; --primary-hover: #115e59; --accent: #d97706;
+    --danger: #dc2626; --success: #16a34a; --border: #e2e8f0;
+  }
+  body.dark {
+    --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+    --primary: #14b8a6; --primary-hover: #0d9488; --accent: #f59e0b;
+    --danger: #ef4444; --success: #22c55e; --border: #334155;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: var(--primary); color: #fff; padding: 12px 20px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    padding: 9px 14px; border: 1px solid var(--border); background: transparent;
+    color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .container { max-width: 1440px; margin: 15px auto; padding: 0 15px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 15px; }
+  @media(max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 15px; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-right: 4px solid var(--primary); padding: 12px; border-radius: 8px; }
+  .stat-box small { color: var(--muted); display: block; }
+  .stat-box strong { font-size: 1.2rem; }
+  input, select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); margin-top: 4px; margin-bottom: 10px;
+  }
+  .row-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  button.btn {
+    padding: 9px 16px; border: none; border-radius: 6px; cursor: pointer;
+    font-weight: 600; color: #fff; background: var(--primary);
+  }
+  button.btn:hover { background: var(--primary-hover); }
+  button.btn-accent { background: var(--accent); }
+  button.btn-danger { background: var(--danger); }
+  button.btn-success { background: var(--success); }
+  button.btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 8px 7px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+  th { background: rgba(15,118,110,0.08); font-weight: 700; position: sticky; top: 0; z-index: 1; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; display: inline-block; }
+  .b-cash { background: #dcfce7; color: #166534; }
+  .b-inst { background: #fef3c7; color: #92400e; }
+  .b-elec { background: #dbeafe; color: #1e40af; }
+  .b-low { background: #fee2e2; color: #991b1b; }
+  .b-ret { background: #ffe4e6; color: #9f1239; }
+  .pay-methods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .pay-opt {
+    padding: 10px 6px; border: 2px solid var(--border); border-radius: 8px;
+    text-align: center; cursor: pointer; font-weight: 700; font-size: 0.85rem;
+  }
+  .pay-opt.selected { border-color: var(--primary); background: rgba(15,118,110,0.12); color: var(--primary); }
+  .table-wrap { max-height: 480px; overflow-y: auto; }
+  .qty-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+  .qty-btn {
+    padding: 2px 7px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); border-radius: 4px; cursor: pointer; font-weight: bold;
+  }
+  .barcode-box {
+    display: flex; gap: 8px; align-items: center; background: rgba(15,118,110,0.08);
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; border: 1px dashed var(--primary);
+  }
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    align-items: center; justify-content: center; z-index: 999; padding: 15px;
+  }
+  .modal.open { display: flex; }
+  .modal-content { background: var(--card); padding: 20px; border-radius: 10px; max-width: 680px; width: 100%; max-height: 88vh; overflow-y: auto; }
+  .toast {
+    position: fixed; bottom: 20px; left: 20px; background: #0f172a; color: #fff;
+    padding: 10px 18px; border-radius: 8px; font-size: 0.9rem; z-index: 2000;
+    opacity: 0; pointer-events: none; transition: 0.25s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #printZone, #printZone * { visibility: visible; }
+    #printZone {
+      position: absolute; left: 0; top: 0; width: 100%;
+      background: #fff !important; color: #000 !important;
+      padding: 0; margin: 0;
+    }
+    .no-print { display: none !important; }
+  }
+  .thermal-receipt {
+    width: 78mm; max-width: 100%; margin: 0 auto; font-family: 'Courier New', Tahoma, monospace;
+    color: #000; background: #fff; padding: 8px; border: 1px dashed #ccc; font-size: 12px;
+  }
+  .thermal-receipt h3, .thermal-receipt p { margin: 4px 0; text-align: center; }
+  .thermal-receipt table { width: 100%; font-size: 11px; border-collapse: collapse; margin: 6px 0; }
+  .thermal-receipt th, .thermal-receipt td { border-bottom: 1px dashed #000; padding: 3px 2px; text-align: right; background: transparent !important; color: #000 !important; }
+  .barcode-label {
+    width: 50mm; height: 30mm; margin: 4px auto; padding: 4px;
+    border: 1px dashed #999; background: #fff; color: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    page-break-after: always;
+  }
+  .barcode-label .b-title { font-size: 10px; font-weight: bold; max-width: 46mm; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .barcode-label .b-price { font-size: 11px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <div>
+    <h1>🏪 نظام إدارة المتجر والمخزون — النسخة المتكاملة (850 صنف)</h1>
+    <small id="syncStatus">وضع الحفظ: محلي تلقائي (جاهز للربط اللحظي بـ Firebase)</small>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" class="btn btn-sm btn-accent" onclick="toggleTheme()">🌓 الوضع الليلي/النهاري</button>
+    <button type="button" class="btn btn-sm" style="background:#334155" onclick="exportBackup()">💾 نسخة احتياطية</button>
+    <label class="btn btn-sm" style="background:#475569; cursor:pointer; margin:0;">
+      📂 رفع نسخة احتياطية <input type="file" accept=".json" style="display:none" onchange="importBackup(event)">
+    </label>
+    <button type="button" class="btn btn-sm" style="background:#0369a1" onclick="openFirebaseModal()">🔥 إعداد Firebase</button>
+  </div>
+</header>
+
+<div class="nav-tabs no-print">
+  <button type="button" class="tab-btn active" onclick="switchTab('pos', this)">🛒 سلة البيع (الكاشير)</button>
+  <button type="button" class="tab-btn" onclick="switchTab('inventory', this)">📦 المخزون والتصنيفات (<span id="navProdCount">850</span>)</button>
+  <button type="button" class="tab-btn" onclick="switchTab('invoices', this)">🧾 سجل الفواتير والمرتجعات</button>
+  <button type="button" class="tab-btn" onclick="switchTab('installments', this)">💳 مديونية العملاء وسجل التحصيل</button>
+  <button type="button" class="tab-btn" onclick="switchTab('purchases', this)">🚚 المشتريات والموردين</button>
+  <button type="button" class="tab-btn" onclick="switchTab('expenses', this)">💸 المصروفات</button>
+  <button type="button" class="tab-btn" onclick="switchTab('marketers', this)">🤝 المسوّقين</button>
+  <button type="button" class="tab-btn" onclick="switchTab('reports', this)">📊 التقارير والأرباح</button>
+</div>
+
+<div class="container no-print">
+
+  <div class="stats-grid">
+    <div class="stat-box"><small>إجمالي الأصناف المسجلة</small><strong id="statItems">850</strong></div>
+    <div class="stat-box" style="border-color:#16a34a"><small>خزينة الكاش (النقدي)</small><strong id="statCash">0.00 ج.م</strong></div>
+    <div class="stat-box" style="border-color:#2563eb"><small>رصيد المحافظ وإنستا باي</small><strong id="statElec">0.00 ج.م</strong></div>
+    <div class="stat-box" style="border-color:#d97706"><small>إجمالي مستحقات الأقساط</small><strong id="statDebt">0.00 ج.م</strong></div>
+    <div class="stat-box" style="border-color:#dc2626"><small>إجمالي المصروفات</small><strong id="statExpenses">0.00 ج.م</strong></div>
+  </div>
+
+  <!-- 1. الكاشير -->
+  <div id="pos" class="section active">
+    <div class="grid-2">
+      <div class="card">
+        <h3>🔍 اختيار الأصناف للبيع وقارئ الباركود</h3>
+        <div class="barcode-box">
+          <span style="font-size:1.3rem;">🔫</span>
+          <input type="text" id="barcodeScannerInput" placeholder="امسح الباركود بالقارئ أو اكتب الكود واضغط Enter للإضافة الفورية للسلة..."
+            style="margin:0; flex:1; font-weight:bold;" onkeydown="handleBarcodeScan(event)">
+          <button type="button" class="btn btn-sm" onclick="triggerBarcodeManual()">إضافة</button>
+        </div>
+
+        <div class="row-inputs">
+          <input type="text" id="posSearch" placeholder="ابحث بالاسم أو الكود..." oninput="renderPosProducts()">
+          <select id="posCatFilter" class="cat-dropdown" onchange="renderPosProducts()"></select>
+          <select id="priceTier" onchange="updateCartPrices()">
+            <option value="retail">سعر البيع القطاعي</option>
+            <option value="wholesale">سعر الجملة / المسوّقين (+30%)</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الكود</th><th>الصنف</th><th>القسم</th><th>المتاح</th><th>السعر (قابل للتعديل)</th><th>إضافة</th></tr></thead>
+            <tbody id="posProductList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🛒 سلة البيع الحالية</h3>
+        <div class="row-inputs" style="margin-bottom:4px;">
+          <div>
+            <label style="font-size:0.82rem;">المسوّق / مندوب البيع (اختياري):</label>
+            <select id="posMarketerSelect" style="margin-bottom:4px;"></select>
+          </div>
+          <div>
+            <label style="font-size:0.82rem;">اسم العميل (للفواتير النقدية/الإلكترونية):</label>
+            <input type="text" id="posWalkInName" placeholder="عميل نقدي عام" style="margin-bottom:4px;">
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:240px;">
+          <table>
+            <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>حذف</th></tr></thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+        </div>
+        <hr style="border-color:var(--border)">
+        <div class="row-inputs">
+          <div><label>خصم إضافي (ج.م)</label><input type="number" id="cartDiscount" value="0" min="0" step="0.01" oninput="calcCartTotals()"></div>
+          <div><label>الصافي المطلوب</label><input type="text" id="cartNetTotal" readonly style="font-weight:bold; font-size:1.1rem; color:var(--primary)"></div>
+        </div>
+
+        <label><strong>اختر طريقة الدفع:</strong></label>
+        <div class="pay-methods">
+          <div class="pay-opt selected" data-pay="نقدي" onclick="selectPayMethod(this)">💵 نقدي</div>
+          <div class="pay-opt" data-pay="آجل (قسط)" onclick="selectPayMethod(this)">📅 آجل (قسط)</div>
+          <div class="pay-opt" data-pay="محافظ إلكترونية" onclick="selectPayMethod(this)">📱 محافظ</div>
+          <div class="pay-opt" data-pay="إنستا باي" onclick="selectPayMethod(this)">⚡ إنستا باي</div>
+        </div>
+
+        <div id="installmentBox" style="display:none; background:rgba(217,119,6,0.08); padding:10px; border-radius:8px; margin-bottom:10px;">
+          <label>اختر العميل (إلزامي للبيع الآجل):</label>
+          <div style="display:flex; gap:6px;">
+            <select id="posCustomerSelect"></select>
+            <button class="btn btn-sm btn-accent" type="button" onclick="quickAddCustomer()">+ عميل</button>
+          </div>
+          <div class="row-inputs">
+            <div><label>المبلغ المدفوع (مقدم)</label><input type="number" id="instPaid" value="0" min="0" step="0.01" oninput="calcInstallment()"></div>
+            <div><label>المبلغ المتبقي (يُرحّل للأقساط)</label><input type="text" id="instRemain" readonly style="font-weight:bold; color:var(--danger)"></div>
+            <div><label>تاريخ الاستحقاق</label><input type="date" id="instDueDate"></div>
+          </div>
+        </div>
+
+        <div id="elecBox" style="display:none; background:rgba(37,99,235,0.08); padding:10px; border-radius:8px; margin-bottom:10px;">
+          <label>رقم مرجع التحويل / رقم المحفظة (اختياري):</label>
+          <input type="text" id="elecRef" placeholder="مثال: رقم عملية إنستا باي أو رقم المحفظة">
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" style="flex:2; font-size:0.95rem;" onclick="completeSale(false)">✅ إتمام وحفظ</button>
+          <button type="button" class="btn" style="flex:2; font-size:0.95rem; background:#0369a1;" onclick="completeSale(true)">🖨️ حفظ وطباعة حراري</button>
+          <button type="button" class="btn btn-danger" style="flex:1;" onclick="clearCart()">🗑️ تفريغ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. المخزون -->
+  <div id="inventory" class="section">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">➕ إضافة أو تحديث صنف في المخزون</h3>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="newCategoryInput" placeholder="اسم تصنيف جديد..." style="width:180px; margin:0;">
+          <button type="button" class="btn btn-accent btn-sm" onclick="addNewCategory()">+ إضافة تصنيف جديد</button>
+          <button type="button" class="btn btn-sm" style="background:#475569;" onclick="resetDefault850()">🔄 استعادة الـ 850 صنف الأصلية</button>
+        </div>
+      </div>
+      <div class="row-inputs" style="margin-top:10px;">
+        <div><label>الكود / الباركود</label><input type="text" id="invCode" placeholder="كود الصنف"></div>
+        <div><label>اسم الصنف</label><input type="text" id="invName" placeholder="اسم المنتج"></div>
+        <div><label>القسم / التصنيف</label><select id="invCat" class="cat-dropdown-no-all"></select></div>
+        <div><label>سعر التكلفة (الشراء)</label><input type="number" id="invCost" step="0.01" oninput="autoCalcWholesale()"></div>
+        <div><label>سعر الجملة (+30%)</label><input type="number" id="invWholesale" step="0.01"></div>
+        <div><label>سعر البيع القطاعي</label><input type="number" id="invRetail" step="0.01"></div>
+        <div><label>الرصيد الحالي</label><input type="number" id="invQty" step="0.01"></div>
+      </div>
+      <button type="button" class="btn" onclick="saveInventoryItem()">💾 حفظ الصنف في المخزون</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">📋 قائمة أصناف المخزون (<span id="invFilteredCount">850</span> صنف)</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="invSearch" placeholder="بحث بالاسم أو الباركود..." style="width:220px; margin:0;" oninput="renderInventory()">
+          <select id="invCatFilter" class="cat-dropdown" style="width:190px; margin:0;" onchange="renderInventory()"></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>الكود</th><th>الصنف</th><th>القسم</th><th>التكلفة</th><th>الجملة</th><th>القطاعي</th><th>الرصيد</th><th>قيمة المخزون</th><th>باركود / إجراء</th></tr></thead>
+          <tbody id="inventoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. الفواتير -->
+  <div id="invoices" class="section">
+    <div class="card">
+      <h3>🧾 سجل الفواتير والمرتجعات</h3>
+      <div class="row-inputs">
+        <input type="text" id="invHistSearch" placeholder="بحث برقم الفاتورة أو اسم العميل أو المسوّق..." oninput="renderInvoices()">
+        <select id="invHistPayFilter" onchange="renderInvoices()">
+          <option value="">كل طرق الدفع</option>
+          <option value="نقدي">نقدي</option>
+          <option value="آجل (قسط)">آجل (قسط)</option>
+          <option value="محافظ إلكترونية">محافظ إلكترونية</option>
+          <option value="إنستا باي">إنستا باي</option>
+        </select>
+        <select id="invHistStatusFilter" onchange="renderInvoices()">
+          <option value="">الكل (فواتير ومرتجعات)</option>
+          <option value="active">الفواتير المكتملة فقط</option>
+          <option value="returned">المرتجعات فقط</option>
+        </select>
+        <input type="date" id="invHistDateFilter" onchange="renderInvoices()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>المسوّق</th><th>طريقة الدفع</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <tbody id="invoicesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. المديونيات والأقساط -->
+  <div id="installments" class="section">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;">👤 تسجيل مديونية جديدة / إضافة عميل</h3>
+      </div>
+      <div class="row-inputs" style="margin-top:10px;">
+        <input type="text" id="custName" placeholder="اسم العميل بالكامل">
+        <input type="text" id="custPhone" placeholder="رقم الهاتف / واتساب">
+        <input type="text" id="custNote" placeholder="ملاحظات أو عنوان">
+      </div>
+      <button type="button" class="btn" onclick="addCustomer()">➕ حفظ العميل</button>
+
+      <hr style="border-color:var(--border); margin:15px 0;">
+      <h4>📝 تسجيل مديونية جديدة مباشرة للعميل</h4>
+      <div class="row-inputs">
+        <div><label>العميل</label><select id="directDebtCust"></select></div>
+        <div><label>قيمة المديونية (ج.م)</label><input type="number" id="directDebtAmount" min="0.01" step="0.01" placeholder="0.00"></div>
+        <div><label>المدفوع مقدمًا (ج.م)</label><input type="number" id="directDebtPaid" min="0" step="0.01" value="0"></div>
+        <div><label>تاريخ الاستحقاق</label><input type="date" id="directDebtDue"></div>
+      </div>
+      <button type="button" class="btn btn-success" onclick="addDirectDebt()">💾 تسجيل المديونية</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">💳 مديونية العملاء بالاسم وسجل التحصيل</h3>
+        <input type="text" id="debtSearch" placeholder="بحث باسم العميل..." style="width:220px; margin:0;" oninput="renderInstallments()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>العميل</th><th>الهاتف</th><th>إجمالي المديونية</th><th>المدفوع</th><th>المتبقي</th><th>الاستحقاق</th><th>تحصيل قسط / سجل التحصيل</th></tr></thead>
+          <tbody id="installmentsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. المشتريات -->
+  <div id="purchases" class="section">
+    <div class="card">
+      <h3>🚚 تسجيل فاتورة مشتريات جديدة (تزيد المخزون تلقائيًا)</h3>
+      <div class="row-inputs">
+        <div><label>اسم المورد</label><input type="text" id="purSupplier" placeholder="اسم المورد أو الشركة"></div>
+        <div><label>تاريخ الفاتورة</label><input type="date" id="purDate"></div>
+        <div>
+          <label>طريقة السداد للمورد</label>
+          <select id="purPayType"><option value="نقدي">نقدي (يُخصم من الخزينة)</option><option value="آجل">آجل للمورد</option></select>
+        </div>
+      </div>
+      <div class="row-inputs">
+        <div><label>اختر الصنف</label><select id="purItemSelect" onchange="syncPurCost()"></select></div>
+        <div><label>الكمية المشتراة</label><input type="number" id="purQty" min="0.01" step="any" value="1"></div>
+        <div><label>سعر الشراء الجديد للوحدة</label><input type="number" id="purCost" step="0.01"></div>
+        <div style="display:flex; align-items:flex-end;"><button type="button" class="btn btn-accent" style="width:100%; margin-bottom:10px;" onclick="addPurLine()">+ أضف للفاتورة</button></div>
+      </div>
+      <table>
+        <thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th><th>حذف</th></tr></thead>
+        <tbody id="purLinesBody"></tbody>
+      </table>
+      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+        <strong id="purTotalLabel">إجمالي فاتورة الشراء: 0.00 ج.م</strong>
+        <button type="button" class="btn btn-success" onclick="savePurchaseInvoice()">✅ حفظ الفاتورة وتحديث المخزون</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📑 سجل فواتير المشتريات</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>طريقة الدفع</th><th>الإجمالي</th><th>الأصناف</th></tr></thead>
+          <tbody id="purchasesHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. المصروفات -->
+  <div id="expenses" class="section">
+    <div class="card">
+      <h3>💸 تسجيل مصروف جديد (يُخصم من خزينة الكاش تلقائيًا)</h3>
+      <div class="row-inputs">
+        <div>
+          <label>بند المصروف</label>
+          <select id="expCategory">
+            <option value="إيجار المحل">إيجار المحل</option>
+            <option value="كهرباء ومياه وإنترنت">كهرباء ومياه وإنترنت</option>
+            <option value="رواتب ويوميات">رواتب ويوميات</option>
+            <option value="نقل ومشال وشحن">نقل ومشال وشحن</option>
+            <option value="ضيافة ونثريات">ضيافة ونثريات</option>
+            <option value="دعاية وتسويق">دعاية وتسويق</option>
+            <option value="صيانة وتجهيزات">صيانة وتجهيزات</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div><label>المبلغ (ج.م)</label><input type="number" id="expAmount" min="0.01" step="0.01" placeholder="0.00"></div>
+        <div><label>التاريخ</label><input type="date" id="expDate"></div>
+        <div><label>ملاحظات / تفاصيل</label><input type="text" id="expNote" placeholder="وصف المصروف..."></div>
+      </div>
+      <button type="button" class="btn btn-danger" onclick="addExpense()">💾 تسجيل المصروف</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">📋 سجل المصروفات</h3>
+        <input type="date" id="expDateFilter" style="width:180px; margin:0;" onchange="renderExpenses()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th><th>التفاصيل</th><th>حذف</th></tr></thead>
+          <tbody id="expensesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. المسوّقين -->
+  <div id="marketers" class="section">
+    <div class="card">
+      <h3>🤝 إضافة مسوّق / مندوب مبيعات جديد</h3>
+      <div class="row-inputs">
+        <div><label>اسم المسوّق</label><input type="text" id="mktName" placeholder="الاسم بالكامل"></div>
+        <div><label>رقم الهاتف</label><input type="text" id="mktPhone" placeholder="رقم الهاتف / واتساب"></div>
+        <div><label>نسبة العمولة (%)</label><input type="number" id="mktRate" value="5" min="0" max="100" step="0.5"></div>
+      </div>
+      <button type="button" class="btn" onclick="addMarketer()">➕ حفظ المسوّق</button>
+    </div>
+
+    <div class="card">
+      <h3>📈 مبيعات وعمولات المسوّقين</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>المسوّق</th><th>الهاتف</th><th>نسبة العمولة</th><th>عدد الفواتير</th><th>إجمالي المبيعات</th><th>العمولة المستحقة</th><th>إجراءات</th></tr></thead>
+          <tbody id="marketersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. التقارير -->
+  <div id="reports" class="section">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h3 style="margin:0;">📊 التقارير المالية الشاملة وتصدير واتساب</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label style="margin:0;">من:</label>
+          <input type="date" id="repFrom" style="width:155px; margin:0;" onchange="renderReports()">
+          <label style="margin:0;">إلى:</label>
+          <input type="date" id="repTo" style="width:155px; margin:0;" onchange="renderReports()">
+          <button type="button" class="btn btn-sm" onclick="clearReportDates()">الكل</button>
+          <button type="button" class="btn btn-sm btn-success" onclick="shareReportWhatsApp()">📲 تصدير التقرير واتساب</button>
+          <button type="button" class="btn btn-sm" style="background:#0369a1;" onclick="printThermalReport()">🖨️ طباعة حراري</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="reportSummaryGrid"></div>
+
+      <div class="grid-2">
+        <div class="card" style="margin:0;">
+          <h4>📦 ملخص المخزون حسب الأقسام</h4>
+          <div class="table-wrap" style="max-height:300px;">
+            <table>
+              <thead><tr><th>القسم</th><th>عدد الأصناف</th><th>إجمالي القطع</th><th>قيمة التكلفة</th><th>قيمة البيع القطاعي</th></tr></thead>
+              <tbody id="repCatBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin:0;">
+          <h4>🏆 أكثر الأصناف مبيعًا</h4>
+          <div class="table-wrap" style="max-height:300px;">
+            <table>
+              <thead><tr><th>الصنف</th><th>الكمية المباعة</th><th>إجمالي المبيعات</th><th>صافي الربح</th></tr></thead>
+              <tbody id="repTopItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- نافذة تفاصيل الفاتورة -->
+<div id="invoiceModal" class="modal no-print" onclick="if(event.target===this) closeModal('invoiceModal')">
+  <div class="modal-content">
+    <div id="invoicePreviewArea"></div>
+    <div style="display:flex; gap:8px; margin-top:15px; flex-wrap:wrap;">
+      <button type="button" class="btn" style="background:#0369a1;" id="thermalInvBtn">🖨️ طباعة حراري (80mm)</button>
+      <button type="button" class="btn btn-success" id="waShareBtn">📲 تصدير واتساب</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal('invoiceModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة طباعة الباركود الحراري -->
+<div id="barcodeModal" class="modal no-print" onclick="if(event.target===this) closeModal('barcodeModal')">
+  <div class="modal-content" style="max-width:460px;">
+    <h3 style="margin-top:0;">🏷️ طباعة ملصق باركود حراري</h3>
+    <div id="barcodePreviewBox" style="text-align:center; padding:10px; background:#f8fafc; border-radius:8px; color:#000;"></div>
+    <div class="row-inputs" style="margin-top:10px;">
+      <div>
+        <label>عدد الملصقات للطباعة:</label>
+        <input type="number" id="barcodePrintCopies" value="1" min="1" max="200">
+      </div>
+      <div>
+        <label>عرض السعر على الملصق:</label>
+        <select id="barcodePriceType" onchange="refreshBarcodeModalPreview()">
+          <option value="retail">السعر القطاعي</option>
+          <option value="wholesale">سعر الجملة</option>
+          <option value="none">بدون سعر</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-success" style="flex:1;" onclick="executeThermalBarcodePrint()">🖨️ طباعة الملصقات</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal('barcodeModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة سجل التحصيل للعميل -->
+<div id="paymentsModal" class="modal no-print" onclick="if(event.target===this) closeModal('paymentsModal')">
+  <div class="modal-content">
+    <h3 id="paymentsModalTitle" style="margin-top:0;">📜 سجل التحصيل</h3>
+    <div id="paymentsModalBody"></div>
+    <div style="margin-top:15px;">
+      <button type="button" class="btn btn-danger" onclick="closeModal('paymentsModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إعدادات Firebase -->
+<div id="firebaseModal" class="modal no-print" onclick="if(event.target===this) closeModal('firebaseModal')">
+  <div class="modal-content">
+    <h3>🔥 الربط اللحظي بـ Firebase Realtime Database</h3>
+    <p style="font-size:0.85rem; color:var(--muted);">الصق رابط قاعدة البيانات (Database URL) من حسابك في Firebase لتفعيل المزامنة اللحظية بين الأجهزة:</p>
+    <input type="text" id="fbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com">
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-success" onclick="saveFirebaseConfig()">حفظ وتفعيل المزامنة</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal('firebaseModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="printZone"></div>
+<div id="toast" class="toast no-print"></div>
+
+<script>
+const DEFAULT_CATEGORIES = [
+  "مواد تعبئة", "الستائر", "الشماريخ", "الاحتفالات", "الديكورات", "الهدايا", "شغل رمضان"
+];
+
+const INITIAL_850_PRODUCTS = [{"id": "00051", "code": "00051", "name": "استرتش كبير الكينج", "category": "مواد تعبئة", "cost": 215.0, "wholesale": 279.5, "retail": 220.0, "qty": 0.0}, {"id": "00052", "code": "00052", "name": "كوب 4 اونز قهوة", "category": "مواد تعبئة", "cost": 0.31, "wholesale": 0.4, "retail": 0.45, "qty": 3000.0}, {"id": "00053", "code": "00053", "name": "كوب 7 اونز شاى", "category": "مواد تعبئة", "cost": 0.42, "wholesale": 0.55, "retail": 0.55, "qty": 1830.0}, {"id": "00054", "code": "00054", "name": "كوب 12 اونز اندومى", "category": "مواد تعبئة", "cost": 0.71, "wholesale": 0.92, "retail": 0.8, "qty": 1161.0}, {"id": "00055", "code": "00055", "name": "كوب ريل 200 شفاف PP", "category": "مواد تعبئة", "cost": 0.49, "wholesale": 0.64, "retail": 0.6, "qty": 2402.0}, {"id": "00056", "code": "00056", "name": "غطاء اندومى مياة", "category": "مواد تعبئة", "cost": 0.42, "wholesale": 0.55, "retail": 0.55, "qty": 475.0}, {"id": "00057", "code": "00057", "name": "طبق كيلو", "category": "مواد تعبئة", "cost": 0.71, "wholesale": 0.92, "retail": 0.85, "qty": 36.67}, {"id": "00058", "code": "00058", "name": "طبق نصف كيلو", "category": "مواد تعبئة", "cost": 0.52, "wholesale": 0.68, "retail": 0.65, "qty": 321.0}, {"id": "00059", "code": "00059", "name": "طبق ربع كيلو", "category": "مواد تعبئة", "cost": 0.44, "wholesale": 0.57, "retail": 0.6, "qty": 2028.0}, {"id": "00060", "code": "00060", "name": "طبق ثمن كيلو", "category": "مواد تعبئة", "cost": 0.33, "wholesale": 0.43, "retail": 0.38, "qty": 4754.86}, {"id": "00061", "code": "00061", "name": "طبق لانش بوكس مقسم", "category": "مواد تعبئة", "cost": 1.76, "wholesale": 2.29, "retail": 1.9, "qty": 100.89}, {"id": "00062", "code": "00062", "name": "طبق فويل 1980", "category": "مواد تعبئة", "cost": 12.0, "wholesale": 15.6, "retail": 15.0, "qty": 220.0}, {"id": "00063", "code": "00063", "name": "طبق فويل 3587", "category": "مواد تعبئة", "cost": 13.0, "wholesale": 16.9, "retail": 20.0, "qty": 57.0}, {"id": "00064", "code": "00064", "name": "غطاء شفاف دوم 100", "category": "مواد تعبئة", "cost": 0.5, "wholesale": 0.65, "retail": 0.7, "qty": 482.0}, {"id": "00065", "code": "00065", "name": "رول استرتش صغير DCC", "category": "مواد تعبئة", "cost": 37.0, "wholesale": 48.1, "retail": 55.0, "qty": -1.0}, {"id": "00066", "code": "00066", "name": "كوب شفاف عصير 12 - 2.2", "category": "مواد تعبئة", "cost": 1.15, "wholesale": 1.49, "retail": 1.51, "qty": 617.0}, {"id": "00067", "code": "00067", "name": "لفة فويل 10 متر F 12 OZ", "category": "مواد تعبئة", "cost": 44.0, "wholesale": 57.2, "retail": 55.0, "qty": 10.0}, {"id": "00068", "code": "00068", "name": "لفة فويل 5 متر", "category": "مواد تعبئة", "cost": 25.0, "wholesale": 32.5, "retail": 30.0, "qty": 23.0}, {"id": "00069", "code": "00069", "name": "علب ارز بلبن مربع", "category": "مواد تعبئة", "cost": 1.17, "wholesale": 1.52, "retail": 1.35, "qty": 1040.0}, {"id": "00070", "code": "00070", "name": "ورق زبدة", "category": "مواد تعبئة", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": 19.0}, {"id": "00071", "code": "00071", "name": "عصا شيش طاووق", "category": "مواد تعبئة", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 58.0}, {"id": "00072", "code": "00072", "name": "شوك شفاف", "category": "مواد تعبئة", "cost": 0.26, "wholesale": 0.34, "retail": 0.45, "qty": 2272.86}, {"id": "00073", "code": "00073", "name": "معالق صغيرة شفاف", "category": "مواد تعبئة", "cost": 0.15, "wholesale": 0.2, "retail": 0.3, "qty": 4950.0}, {"id": "00074", "code": "00074", "name": "معالق كبيرة شفافة", "category": "مواد تعبئة", "cost": 0.27, "wholesale": 0.35, "retail": 0.45, "qty": 3080.0}, {"id": "00075", "code": "00075", "name": "معالق كبيرة شعبى", "category": "مواد تعبئة", "cost": 0.25, "wholesale": 0.33, "retail": 0.45, "qty": 2198.0}, {"id": "00076", "code": "00076", "name": "كيس شفاطة نص كيلو", "category": "مواد تعبئة", "cost": 45.0, "wholesale": 58.5, "retail": 65.0, "qty": 14.0}, {"id": "00077", "code": "00077", "name": "كيس شفاطة سوستة", "category": "مواد تعبئة", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 27.0}, {"id": "00078", "code": "00078", "name": "رول مفرش سفرة كيلو", "category": "مواد تعبئة", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 2.0}, {"id": "00079", "code": "00079", "name": "رول مفرش سفرة نص كيلو", "category": "مواد تعبئة", "cost": 30.0, "wholesale": 39.0, "retail": 45.0, "qty": 6.0}, {"id": "000201", "code": "000201", "name": "كب كيك ورق", "category": "مواد تعبئة", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 48.0}, {"id": "000378", "code": "000378", "name": "شريط 3 فتلة", "category": "الستائر", "cost": 4.25, "wholesale": 5.53, "retail": 9.0, "qty": 76.0}, {"id": "000379", "code": "000379", "name": "شريط 4 فتلة", "category": "الستائر", "cost": 5.25, "wholesale": 6.83, "retail": 11.0, "qty": 57.0}, {"id": "000380", "code": "000380", "name": "حلقات كبس صينى كبيرة", "category": "الستائر", "cost": 3.4, "wholesale": 4.42, "retail": 4.0, "qty": 74.0}, {"id": "000381", "code": "000381", "name": "حلقات كبس مصرى كبيرة", "category": "الستائر", "cost": 2.6, "wholesale": 3.38, "retail": 4.0, "qty": 109.0}, {"id": "000382", "code": "000382", "name": "حلقات دبل فضى عادية", "category": "الستائر", "cost": 0.6, "wholesale": 0.78, "retail": 1.0, "qty": 70.0}, {"id": "000383", "code": "000383", "name": "شريط مخرم", "category": "الستائر", "cost": 7.5, "wholesale": 9.75, "retail": 10.0, "qty": -1.0}, {"id": "000562", "code": "000562", "name": "شمروخ شرارة هاند", "category": "الشماريخ", "cost": 5.0, "wholesale": 6.5, "retail": 20.0, "qty": 101.0}, {"id": "000563", "code": "000563", "name": "شمروخ اسموك الوان", "category": "الشماريخ", "cost": 8.0, "wholesale": 10.4, "retail": 25.0, "qty": 173.0}, {"id": "000564", "code": "000564", "name": "شمروخ ربع", "category": "الشماريخ", "cost": 11.0, "wholesale": 14.3, "retail": 50.0, "qty": 66.0}, {"id": "000565", "code": "000565", "name": "شمروخ نص", "category": "الشماريخ", "cost": 14.0, "wholesale": 18.2, "retail": 55.0, "qty": 50.0}, {"id": "000566", "code": "000566", "name": "شمروخ كيلو مدور", "category": "الشماريخ", "cost": 26.0, "wholesale": 33.8, "retail": 70.0, "qty": 15.0}, {"id": "000567", "code": "000567", "name": "شمروخ كيلو مربع", "category": "الشماريخ", "cost": 30.0, "wholesale": 39.0, "retail": 65.0, "qty": 15.0}, {"id": "000568", "code": "000568", "name": "شنطة دخان صغيرة", "category": "الشماريخ", "cost": 90.0, "wholesale": 117.0, "retail": 125.0, "qty": 2.0}, {"id": "000569", "code": "000569", "name": "شنطة دخان وسط", "category": "الشماريخ", "cost": 100.0, "wholesale": 130.0, "retail": 145.0, "qty": 2.0}, {"id": "000570", "code": "000570", "name": "شمروخ 2 كيلو دخان", "category": "الشماريخ", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 5.0}, {"id": "000571", "code": "000571", "name": "شمروخ 3 كيلو دخان", "category": "الشماريخ", "cost": 70.0, "wholesale": 91.0, "retail": 95.0, "qty": 5.0}, {"id": "000572", "code": "000572", "name": "شمروخ هواسي مصرى", "category": "الشماريخ", "cost": 57.0, "wholesale": 74.1, "retail": 110.0, "qty": 16.0}, {"id": "000573", "code": "000573", "name": "شمروخ اخضر كرتون", "category": "الشماريخ", "cost": 16.0, "wholesale": 20.8, "retail": 40.0, "qty": 36.0}, {"id": "000574", "code": "000574", "name": "شمروخ شرارة 60 سم", "category": "الشماريخ", "cost": 26.0, "wholesale": 33.8, "retail": 65.0, "qty": 13.0}, {"id": "1001", "code": "1001", "name": "شمس وقمر", "category": "الاحتفالات", "cost": 9.57, "wholesale": 12.44, "retail": 15.0, "qty": 32.68}, {"id": "1002", "code": "1002", "name": "a حرف هيليوم ك", "category": "الاحتفالات", "cost": 10.76, "wholesale": 13.99, "retail": 20.0, "qty": 15.0}, {"id": "1003", "code": "1003", "name": "b حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 17.0}, {"id": "1004", "code": "1004", "name": "c حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 10.0}, {"id": "1005", "code": "1005", "name": "d حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 7.0}, {"id": "1006", "code": "1006", "name": "e حرف هيليوم ك", "category": "الاحتفالات", "cost": 10.31, "wholesale": 13.4, "retail": 20.0, "qty": 7.0}, {"id": "1007", "code": "1007", "name": "f حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 8.0}, {"id": "1008", "code": "1008", "name": "g حرف هيليوم ك", "category": "الاحتفالات", "cost": 9.5, "wholesale": 12.35, "retail": 20.0, "qty": 3.0}, {"id": "1009", "code": "1009", "name": "h حرف هيليوم ك", "category": "الاحتفالات", "cost": 10.36, "wholesale": 13.47, "retail": 20.0, "qty": 2.0}, {"id": "1010", "code": "1010", "name": "i حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 7.0}, {"id": "1011", "code": "1011", "name": "j حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 20.0}, {"id": "1012", "code": "1012", "name": "k حرف هيليوم ك", "category": "الاحتفالات", "cost": 10.36, "wholesale": 13.47, "retail": 20.0, "qty": 6.0}, {"id": "1013", "code": "1013", "name": "L حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 15.0}, {"id": "1014", "code": "1014", "name": "m حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 3.0}, {"id": "1015", "code": "1015", "name": "n حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.14, "wholesale": 15.78, "retail": 20.0, "qty": 14.0}, {"id": "1016", "code": "1016", "name": "o حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 5.0}, {"id": "1017", "code": "1017", "name": "p حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 6.0}, {"id": "1018", "code": "1018", "name": "q حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 0.0}, {"id": "1019", "code": "1019", "name": "r حرف هيليوم ك", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": -4.0}, {"id": "1020", "code": "1020", "name": "s حرف هيليوم ك", "category": "الاحتفالات", "cost": 11.0, "wholesale": 14.3, "retail": 20.0, "qty": 4.0}, {"id": "1021", "code": "1021", "name": "t حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 23.0}, {"id": "1022", "code": "1022", "name": "u حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 2.0}, {"id": "1023", "code": "1023", "name": "v حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 1.0}, {"id": "1024", "code": "1024", "name": "w حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 1.0}, {"id": "1025", "code": "1025", "name": "x حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 2.0}, {"id": "1026", "code": "1026", "name": "y حرف هيليوم ك", "category": "الاحتفالات", "cost": 11.79, "wholesale": 15.33, "retail": 20.0, "qty": 18.0}, {"id": "1027", "code": "1027", "name": "z حرف هيليوم ك", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 13.0}, {"id": "1028", "code": "1028", "name": "رقم هيليوم ك 0", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 12.0}, {"id": "1029", "code": "1029", "name": "رقم هيليوم ك 1", "category": "الاحتفالات", "cost": 10.38, "wholesale": 13.49, "retail": 20.0, "qty": 6.0}, {"id": "1030", "code": "1030", "name": "رقم هيليوم ك 2", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 10.0}, {"id": "1031", "code": "1031", "name": "رقم هيليوم ك 3", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 2.0}, {"id": "1032", "code": "1032", "name": "رقم هيليوم ك 4", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 4.0}, {"id": "1033", "code": "1033", "name": "رقم هيليوم ك 5", "category": "الاحتفالات", "cost": 11.0, "wholesale": 14.3, "retail": 20.0, "qty": 2.0}, {"id": "1034", "code": "1034", "name": "رقم هيليوم ك 6", "category": "الاحتفالات", "cost": 12.34, "wholesale": 16.04, "retail": 20.0, "qty": 11.0}, {"id": "1035", "code": "1035", "name": "رقم هيليوم ك 7", "category": "الاحتفالات", "cost": 12.27, "wholesale": 15.95, "retail": 20.0, "qty": 9.0}, {"id": "1036", "code": "1036", "name": "رقم هيليوم ك 8", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 15.0}, {"id": "1037", "code": "1037", "name": "رقم هيليوم ك 9", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 17.0}, {"id": "1038", "code": "1038", "name": "رقم هيليوم احمر ك 0", "category": "الاحتفالات", "cost": 15.38, "wholesale": 19.99, "retail": 25.0, "qty": 8.0}, {"id": "1039", "code": "1039", "name": "رقم هيليوم احمر ك 1", "category": "الاحتفالات", "cost": 16.09, "wholesale": 20.92, "retail": 25.0, "qty": 9.0}, {"id": "1040", "code": "1040", "name": "رقم هيليوم احمر ك 2", "category": "الاحتفالات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 10.0}, {"id": "1041", "code": "1041", "name": "رقم هيليوم احمر ك 3", "category": "الاحتفالات", "cost": 12.75, "wholesale": 16.58, "retail": 25.0, "qty": 3.0}, {"id": "1042", "code": "1042", "name": "رقم هيليوم احمر ك 4", "category": "الاحتفالات", "cost": 7.5, "wholesale": 9.75, "retail": 25.0, "qty": 1.0}, {"id": "1043", "code": "1043", "name": "رقم هيليوم احمر ك 5", "category": "الاحتفالات", "cost": 14.5, "wholesale": 18.85, "retail": 25.0, "qty": 6.0}, {"id": "1044", "code": "1044", "name": "رقم هيليوم احمر ك 6", "category": "الاحتفالات", "cost": 14.5, "wholesale": 18.85, "retail": 25.0, "qty": 3.0}, {"id": "1045", "code": "1045", "name": "رقم هيليوم احمر ك 7", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 7.0}, {"id": "1046", "code": "1046", "name": "رقم هيليوم احمر ك 8", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 7.0}, {"id": "1047", "code": "1047", "name": "رقم هيليوم احمر ك 9", "category": "الاحتفالات", "cost": 14.5, "wholesale": 18.85, "retail": 25.0, "qty": 8.0}, {"id": "1048", "code": "1048", "name": "رقم هيليوم اسود ك 0", "category": "الاحتفالات", "cost": 14.5, "wholesale": 18.85, "retail": 25.0, "qty": 6.0}, {"id": "1049", "code": "1049", "name": "رقم هيليوم اسود ك 1", "category": "الاحتفالات", "cost": 7.5, "wholesale": 9.75, "retail": 25.0, "qty": -1.0}, {"id": "1050", "code": "1050", "name": "رقم هيليوم اسود ك 2", "category": "الاحتفالات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 4.0}, {"id": "1051", "code": "1051", "name": "رقم هيليوم اسود ك 3", "category": "الاحتفالات", "cost": 13.33, "wholesale": 17.33, "retail": 25.0, "qty": 3.0}, {"id": "1052", "code": "1052", "name": "رقم هيليوم اسود ك 4", "category": "الاحتفالات", "cost": 15.2, "wholesale": 19.76, "retail": 25.0, "qty": 2.0}, {"id": "1053", "code": "1053", "name": "رقم هيليوم اسود ك 5", "category": "الاحتفالات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 1.0}, {"id": "1054", "code": "1054", "name": "رقم هيليوم اسود ك 6", "category": "الاحتفالات", "cost": 15.2, "wholesale": 19.76, "retail": 25.0, "qty": 4.0}, {"id": "1055", "code": "1055", "name": "رقم هيليوم اسود ك 7", "category": "الاحتفالات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 1.0}, {"id": "1056", "code": "1056", "name": "رقم هيليوم اسود ك 8", "category": "الاحتفالات", "cost": 13.33, "wholesale": 17.33, "retail": 25.0, "qty": 3.0}, {"id": "1057", "code": "1057", "name": "رقم هيليوم اسود ك 9", "category": "الاحتفالات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 3.0}, {"id": "1", "code": "1", "name": "a حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 3.0}, {"id": "2", "code": "2", "name": "b حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 6.0}, {"id": "3", "code": "3", "name": "c حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 6.0}, {"id": "4", "code": "4", "name": "d حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 6.0}, {"id": "5", "code": "5", "name": "e حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.4, "wholesale": 9.62, "retail": 15.0, "qty": 5.0}, {"id": "6", "code": "6", "name": "f حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.71, "wholesale": 10.02, "retail": 15.0, "qty": 14.0}, {"id": "7", "code": "7", "name": "g حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.66, "wholesale": 9.96, "retail": 15.0, "qty": 15.0}, {"id": "8", "code": "8", "name": "h حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 0.0}, {"id": "9", "code": "9", "name": "i حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.75, "wholesale": 10.08, "retail": 15.0, "qty": 4.0}, {"id": "10", "code": "10", "name": "j حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 12.0}, {"id": "11", "code": "11", "name": "k حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.8, "wholesale": 10.14, "retail": 15.0, "qty": 10.0}, {"id": "12", "code": "12", "name": "L حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.8, "wholesale": 10.14, "retail": 15.0, "qty": 9.0}, {"id": "13", "code": "13", "name": "m حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.22, "wholesale": 9.39, "retail": 15.0, "qty": 8.0}, {"id": "14", "code": "14", "name": "n حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 4.0}, {"id": "15", "code": "15", "name": "o حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 1.0}, {"id": "16", "code": "16", "name": "p حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 4.0}, {"id": "17", "code": "17", "name": "q حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 0.0}, {"id": "18", "code": "18", "name": "r حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.29, "wholesale": 9.48, "retail": 15.0, "qty": 7.0}, {"id": "19", "code": "19", "name": "s حرف هيليوم ص", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 15.0, "qty": 1.0}, {"id": "20", "code": "20", "name": "t حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 9.0}, {"id": "21", "code": "21", "name": "u حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 2.0}, {"id": "22", "code": "22", "name": "v حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 0.0}, {"id": "23", "code": "23", "name": "w حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.75, "wholesale": 10.08, "retail": 15.0, "qty": 8.0}, {"id": "24", "code": "24", "name": "x حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 0.0}, {"id": "25", "code": "25", "name": "y حرف هيليوم ص", "category": "الاحتفالات", "cost": 7.75, "wholesale": 10.08, "retail": 15.0, "qty": 4.0}, {"id": "26", "code": "26", "name": "z حرف هيليوم ص", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 6.0}, {"id": "27", "code": "27", "name": "رقم هيليوم ص 0", "category": "الاحتفالات", "cost": 7.71, "wholesale": 10.02, "retail": 15.0, "qty": 7.0}, {"id": "28", "code": "28", "name": "رقم هيليوم ص 1", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 14.0}, {"id": "29", "code": "29", "name": "رقم هيليوم ص 2", "category": "الاحتفالات", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 12.0}, {"id": "30", "code": "30", "name": "رقم هيليوم ص 3", "category": "الاحتفالات", "cost": 7.86, "wholesale": 10.22, "retail": 15.0, "qty": 14.0}, {"id": "31", "code": "31", "name": "رقم هيليوم ص 4", "category": "الاحتفالات", "cost": 7.82, "wholesale": 10.17, "retail": 15.0, "qty": 10.25}, {"id": "32", "code": "32", "name": "رقم هيليوم ص 5", "category": "الاحتفالات", "cost": 7.67, "wholesale": 9.97, "retail": 15.0, "qty": 6.0}, {"id": "33", "code": "33", "name": "رقم هيليوم ص 6", "category": "الاحتفالات", "cost": 7.92, "wholesale": 10.3, "retail": 15.0, "qty": 13.0}, {"id": "34", "code": "34", "name": "رقم هيليوم ص 7", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 12.0}, {"id": "35", "code": "35", "name": "رقم هيليوم ص 8", "category": "الاحتفالات", "cost": 7.85, "wholesale": 10.21, "retail": 15.0, "qty": 13.0}, {"id": "36", "code": "36", "name": "رقم هيليوم ص 9", "category": "الاحتفالات", "cost": 7.86, "wholesale": 10.22, "retail": 15.0, "qty": 14.0}, {"id": "37", "code": "37", "name": "ستائر ذهبي", "category": "الاحتفالات", "cost": 10.67, "wholesale": 13.87, "retail": 20.0, "qty": 8.0}, {"id": "38", "code": "38", "name": "ستائر احمر", "category": "الاحتفالات", "cost": 11.2, "wholesale": 14.56, "retail": 20.0, "qty": 8.0}, {"id": "39", "code": "39", "name": "ستائر موف", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 4.0}, {"id": "40", "code": "40", "name": "ستائر برتقالي", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 2.0}, {"id": "41", "code": "41", "name": "ستائر جنزاري", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 3.0}, {"id": "42", "code": "42", "name": "ستائر اسود", "category": "الاحتفالات", "cost": 11.82, "wholesale": 15.37, "retail": 20.0, "qty": 6.0}, {"id": "43", "code": "43", "name": "ستائر فضي", "category": "الاحتفالات", "cost": 11.07, "wholesale": 14.39, "retail": 20.0, "qty": 9.0}, {"id": "44", "code": "44", "name": "ستائر اخضر", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 1.0}, {"id": "45", "code": "45", "name": "ستائر ازرق", "category": "الاحتفالات", "cost": 10.63, "wholesale": 13.82, "retail": 20.0, "qty": 6.0}, {"id": "46", "code": "46", "name": "ستائر ابيض", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": -1.0}, {"id": "47", "code": "47", "name": "ستائر لبني", "category": "الاحتفالات", "cost": 14.0, "wholesale": 18.2, "retail": 25.0, "qty": 7.0}, {"id": "48", "code": "48", "name": "ستائر روز", "category": "الاحتفالات", "cost": 13.5, "wholesale": 17.55, "retail": 25.0, "qty": 8.0}, {"id": "49", "code": "49", "name": "ستائر سبوع مطبوعة", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 0.0}, {"id": "50", "code": "50", "name": "ستائر مطبوعة نجوم", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 3.0}, {"id": "80", "code": "80", "name": "شمع ارقام شعبي 1", "category": "الاحتفالات", "cost": 2.69, "wholesale": 3.5, "retail": 10.0, "qty": 4.0}, {"id": "81", "code": "81", "name": "شمع ارقام شعبي 2", "category": "الاحتفالات", "cost": 0.0, "wholesale": 0.0, "retail": 10.0, "qty": 18.0}, {"id": "82", "code": "82", "name": "شمع ارقام شعبي 3", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 11.0}, {"id": "83", "code": "83", "name": "شمع ارقام شعبي 4", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 26.0}, {"id": "84", "code": "84", "name": "شمع ارقام شعبي 5", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 4.0}, {"id": "85", "code": "85", "name": "شمع ارقام شعبي 6", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 10.0}, {"id": "86", "code": "86", "name": "شمع ارقام شعبي 7", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 11.0}, {"id": "87", "code": "87", "name": "شمع ارقام شعبي 8", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 23.0}, {"id": "88", "code": "88", "name": "شمع ارقام شعبي 9", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 19.0}, {"id": "89", "code": "89", "name": "شمع ارقام شعبي 0", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 9.0}, {"id": "90", "code": "90", "name": "شمع لوكس 1", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 0.0}, {"id": "91", "code": "91", "name": "شمع لوكس 2", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 4.0}, {"id": "92", "code": "92", "name": "شمع لوكس 3", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 0.0}, {"id": "93", "code": "93", "name": "شمع لوكس 4", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 0.0}, {"id": "94", "code": "94", "name": "شمع لوكس 5", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 18.0}, {"id": "95", "code": "95", "name": "شمع لوكس 6", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 0.0}, {"id": "96", "code": "96", "name": "شمع لوكس 7", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 47.0}, {"id": "97", "code": "97", "name": "شمع لوكس 8", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 2.0}, {"id": "98", "code": "98", "name": "شمع لوكس 9", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 8.0}, {"id": "99", "code": "99", "name": "شمع لوكس 0", "category": "الاحتفالات", "cost": 6.0, "wholesale": 7.8, "retail": 12.0, "qty": 0.0}, {"id": "100", "code": "100", "name": "شمع بعصايا دهبي 1", "category": "الاحتفالات", "cost": 5.67, "wholesale": 7.37, "retail": 15.0, "qty": 0.0}, {"id": "101", "code": "101", "name": "شمع بعصايا دهبي 2", "category": "الاحتفالات", "cost": 6.78, "wholesale": 8.81, "retail": 15.0, "qty": 3.0}, {"id": "102", "code": "102", "name": "شمع بعصايا دهبي 3", "category": "الاحتفالات", "cost": 6.33, "wholesale": 8.23, "retail": 15.0, "qty": 3.0}, {"id": "103", "code": "103", "name": "شمع بعصايا دهبي 4", "category": "الاحتفالات", "cost": 5.89, "wholesale": 7.66, "retail": 15.0, "qty": 5.0}, {"id": "104", "code": "104", "name": "شمع بعصايا دهبي 5", "category": "الاحتفالات", "cost": 5.5, "wholesale": 7.15, "retail": 15.0, "qty": 5.0}, {"id": "105", "code": "105", "name": "شمع بعصايا دهبي 6", "category": "الاحتفالات", "cost": 5.5, "wholesale": 7.15, "retail": 15.0, "qty": 3.0}, {"id": "106", "code": "106", "name": "شمع بعصايا دهبي 7", "category": "الاحتفالات", "cost": 6.75, "wholesale": 8.78, "retail": 15.0, "qty": 5.0}, {"id": "107", "code": "107", "name": "شمع بعصايا دهبي 8", "category": "الاحتفالات", "cost": 6.82, "wholesale": 8.87, "retail": 15.0, "qty": 10.0}, {"id": "108", "code": "108", "name": "شمع بعصايا دهبي 9", "category": "الاحتفالات", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 3.0}, {"id": "109", "code": "109", "name": "شمع بعصايا دهبي 0", "category": "الاحتفالات", "cost": 5.86, "wholesale": 7.62, "retail": 15.0, "qty": 6.0}, {"id": "110", "code": "110", "name": "شمع بعصايا فضي 1", "category": "الاحتفالات", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 0.0}, {"id": "111", "code": "111", "name": "شمع بعصايا فضي 2", "category": "الاحتفالات", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 2.0}, {"id": "112", "code": "112", "name": "شمع بعصايا فضي 3", "category": "الاحتفالات", "cost": 4.33, "wholesale": 5.63, "retail": 15.0, "qty": 1.0}, {"id": "113", "code": "113", "name": "شمع بعصايا فضي 4", "category": "الاحتفالات", "cost": 5.89, "wholesale": 7.66, "retail": 15.0, "qty": 7.0}, {"id": "114", "code": "114", "name": "شمع بعصايا فضي 5", "category": "الاحتفالات", "cost": 5.57, "wholesale": 7.24, "retail": 15.0, "qty": 4.0}, {"id": "115", "code": "115", "name": "شمع بعصايا فضي 6", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 15.0, "qty": 4.0}, {"id": "116", "code": "116", "name": "شمع بعصايا فضي 7", "category": "الاحتفالات", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 7.0}, {"id": "117", "code": "117", "name": "شمع بعصايا فضي 8", "category": "الاحتفالات", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 7.0}, {"id": "118", "code": "118", "name": "شمع بعصايا فضي 9", "category": "الاحتفالات", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 6.0}, {"id": "119", "code": "119", "name": "شمع بعصايا فضي 0", "category": "الاحتفالات", "cost": 6.13, "wholesale": 7.97, "retail": 15.0, "qty": 15.0}, {"id": "120", "code": "120", "name": "شمع تاج دهبي 1", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 4.0}, {"id": "121", "code": "121", "name": "شمع تاج دهبي 2", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 4.0}, {"id": "122", "code": "122", "name": "شمع تاج دهبي 3", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 2.0}, {"id": "123", "code": "123", "name": "شمع تاج دهبي 4", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 6.0}, {"id": "124", "code": "124", "name": "شمع تاج دهبي 5", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 4.0}, {"id": "125", "code": "125", "name": "شمع تاج دهبي 6", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": -1.0}, {"id": "126", "code": "126", "name": "شمع تاج دهبي 7", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 13.0}, {"id": "127", "code": "127", "name": "شمع تاج دهبي 8", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 7.0}, {"id": "128", "code": "128", "name": "شمع تاج دهبي 9", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 4.0}, {"id": "129", "code": "129", "name": "شمع تاج دهبي 0", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 9.0}, {"id": "130", "code": "130", "name": "شمع تاج فضي 1", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 17.0}, {"id": "131", "code": "131", "name": "شمع تاج فضي 2", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 2.0}, {"id": "132", "code": "132", "name": "شمع تاج فضي 3", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 3.0}, {"id": "133", "code": "133", "name": "شمع تاج فضي 4", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 5.0}, {"id": "134", "code": "134", "name": "شمع تاج فضي 5", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 5.0}, {"id": "135", "code": "135", "name": "شمع تاج فضي 6", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 3.0}, {"id": "136", "code": "136", "name": "شمع تاج فضي 7", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 3.0}, {"id": "137", "code": "137", "name": "شمع تاج فضي 8", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 7.0}, {"id": "138", "code": "138", "name": "شمع تاج فضي 9", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 6.0}, {"id": "139", "code": "139", "name": "شمع تاج فضي 0", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 11.0}, {"id": "140", "code": "140", "name": "هيليوم سبوع ولد", "category": "الاحتفالات", "cost": 16.54, "wholesale": 21.5, "retail": 35.0, "qty": 19.0}, {"id": "141", "code": "141", "name": "هيليوم سبوع بنت", "category": "الاحتفالات", "cost": 19.19, "wholesale": 24.95, "retail": 35.0, "qty": 64.0}, {"id": "142", "code": "142", "name": "كلمة هيليوم هابي بيرث داي", "category": "الاحتفالات", "cost": 45.91, "wholesale": 59.68, "retail": 75.0, "qty": 6.0}, {"id": "143", "code": "143", "name": "مجموعة شخصيات كرتون", "category": "الاحتفالات", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 6.0}, {"id": "144", "code": "144", "name": "شكل هيليوم كرتون", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 75.0, "qty": 5.0}, {"id": "145", "code": "145", "name": "مجموعة بلانين واشكال هيليوم", "category": "الاحتفالات", "cost": 40.0, "wholesale": 52.0, "retail": 75.0, "qty": 8.0}, {"id": "146", "code": "146", "name": "مجموعة هيليوم سبوع بنت", "category": "الاحتفالات", "cost": 39.69, "wholesale": 51.6, "retail": 75.0, "qty": 16.0}, {"id": "147", "code": "147", "name": "مجموعة هيليوم سبوع ولد", "category": "الاحتفالات", "cost": 36.25, "wholesale": 47.13, "retail": 75.0, "qty": 6.0}, {"id": "148", "code": "148", "name": "كارت شراشيب", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 22.0}, {"id": "149", "code": "149", "name": "مجموعة هيليوم تخرج", "category": "الاحتفالات", "cost": 43.33, "wholesale": 56.33, "retail": 75.0, "qty": 15.0}, {"id": "150", "code": "150", "name": "شكل هيليوم تخرج", "category": "الاحتفالات", "cost": 17.0, "wholesale": 22.1, "retail": 35.0, "qty": 10.0}, {"id": "151", "code": "151", "name": "مجموعة هيليوم زفاف", "category": "الاحتفالات", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 4.0}, {"id": "152", "code": "152", "name": "شكل هيليوم زفاف", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 35.0, "qty": 3.0}, {"id": "153", "code": "153", "name": "مجموعة هيليوم love", "category": "الاحتفالات", "cost": 39.09, "wholesale": 50.82, "retail": 75.0, "qty": 11.0}, {"id": "154", "code": "154", "name": "شكل هيليوم love", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 35.0, "qty": 24.0}, {"id": "155", "code": "155", "name": "شكل سبوع ورق ببرونة", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 2.0}, {"id": "156", "code": "156", "name": "فرع اي دلاية فوم سبوع", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 4.0}, {"id": "157", "code": "157", "name": "baby shawer", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 5.0}, {"id": "158", "code": "158", "name": "كيس نجوم ضنفورية", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 10.0}, {"id": "159", "code": "159", "name": "كارت بالون ايموشن", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 6.0}, {"id": "160", "code": "160", "name": "كارت بالون برنتر", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 25.0, "qty": 41.0}, {"id": "161", "code": "161", "name": "كيس 100 بالونة بنص جنيه ك", "category": "الاحتفالات", "cost": 35.0, "wholesale": 45.5, "retail": 50.0, "qty": 0.4}, {"id": "162", "code": "162", "name": "كارت دبل فيس فوم", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 9.67}, {"id": "163", "code": "163", "name": "طبق عيد ميلاد لوكس", "category": "الاحتفالات", "cost": 6.19, "wholesale": 8.05, "retail": 15.0, "qty": 104.0}, {"id": "164", "code": "164", "name": "كيس فراشات", "category": "الاحتفالات", "cost": 30.0, "wholesale": 39.0, "retail": 45.0, "qty": 1.0}, {"id": "165", "code": "165", "name": "شمع تورتة شرارة", "category": "الاحتفالات", "cost": 6.13, "wholesale": 7.97, "retail": 12.0, "qty": 1.75}, {"id": "166", "code": "166", "name": "شكل هيليوم اسلامي (مسجد", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 0.0}, {"id": "167", "code": "167", "name": "قناع للعين عيد ميلاد", "category": "الاحتفالات", "cost": 15.5, "wholesale": 20.15, "retail": 25.0, "qty": 9.0}, {"id": "168", "code": "168", "name": "عيد ميلاد سعيد ليزر خشب", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 20.0, "qty": 8.0}, {"id": "169", "code": "169", "name": "تاج عروسة معدن", "category": "الاحتفالات", "cost": 50.0, "wholesale": 65.0, "retail": 65.0, "qty": 3.0}, {"id": "170", "code": "170", "name": "كيس شمع سبوع صغير", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 10.0}, {"id": "172", "code": "172", "name": "كلمة هابي بعصاية", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 14.0}, {"id": "173", "code": "173", "name": "تاج هابي بيرث داي", "category": "الاحتفالات", "cost": 5.56, "wholesale": 7.23, "retail": 25.0, "qty": 14.0}, {"id": "174", "code": "174", "name": "بالون ابيض", "category": "الاحتفالات", "cost": 0.67, "wholesale": 0.87, "retail": 1.0, "qty": 184.0}, {"id": "175", "code": "175", "name": "بالون احمر", "category": "الاحتفالات", "cost": 0.55, "wholesale": 0.72, "retail": 1.0, "qty": 442.0}, {"id": "176", "code": "176", "name": "بالون سماسي", "category": "الاحتفالات", "cost": 0.62, "wholesale": 0.81, "retail": 1.0, "qty": 260.0}, {"id": "177", "code": "177", "name": "بالون اخضر", "category": "الاحتفالات", "cost": 0.67, "wholesale": 0.87, "retail": 1.0, "qty": 638.0}, {"id": "178", "code": "178", "name": "بالون دهبي", "category": "الاحتفالات", "cost": 0.66, "wholesale": 0.86, "retail": 1.0, "qty": 334.0}, {"id": "179", "code": "179", "name": "بالون بتنجاني", "category": "الاحتفالات", "cost": 0.7, "wholesale": 0.91, "retail": 1.0, "qty": 188.0}, {"id": "180", "code": "180", "name": "بالون برتقالي", "category": "الاحتفالات", "cost": 0.67, "wholesale": 0.87, "retail": 1.0, "qty": 690.0}, {"id": "181", "code": "181", "name": "بالون اسود", "category": "الاحتفالات", "cost": 0.56, "wholesale": 0.73, "retail": 1.0, "qty": 493.0}, {"id": "182", "code": "182", "name": "بالون اصفر", "category": "الاحتفالات", "cost": 0.7, "wholesale": 0.91, "retail": 1.0, "qty": 70.0}, {"id": "183", "code": "183", "name": "بالون ازرق غامق", "category": "الاحتفالات", "cost": 0.66, "wholesale": 0.86, "retail": 1.0, "qty": 605.0}, {"id": "184", "code": "184", "name": "بالون روز", "category": "الاحتفالات", "cost": 0.61, "wholesale": 0.79, "retail": 1.0, "qty": 243.0}, {"id": "185", "code": "185", "name": "بالون لبني بيبي بلو", "category": "الاحتفالات", "cost": 0.57, "wholesale": 0.74, "retail": 1.0, "qty": 442.0}, {"id": "186", "code": "186", "name": "بالون بنفسجي", "category": "الاحتفالات", "cost": 0.66, "wholesale": 0.86, "retail": 1.0, "qty": 396.0}, {"id": "187", "code": "187", "name": "بالون فضي", "category": "الاحتفالات", "cost": 0.63, "wholesale": 0.82, "retail": 1.0, "qty": 745.0}, {"id": "188", "code": "188", "name": "بالون بني", "category": "الاحتفالات", "cost": 0.7, "wholesale": 0.91, "retail": 1.0, "qty": 370.0}, {"id": "189", "code": "189", "name": "بالون طوبي", "category": "الاحتفالات", "cost": 0.7, "wholesale": 0.91, "retail": 1.0, "qty": 69.0}, {"id": "190", "code": "190", "name": "بالون حيوانات مطبوع", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 384.0}, {"id": "191", "code": "191", "name": "بالون هابي بيرث داي", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 95.0}, {"id": "192", "code": "192", "name": "بالون its a girl", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 100.0}, {"id": "193", "code": "193", "name": "بالون its a boy", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 120.0}, {"id": "194", "code": "194", "name": "بالون love احمر", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 485.0}, {"id": "195", "code": "195", "name": "بالون مكروتة", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 450.0}, {"id": "196", "code": "196", "name": "بالون حبيبي مشكل", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 582.0}, {"id": "197", "code": "197", "name": "بالون مطبوع عريس وعروسة", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 265.0}, {"id": "198", "code": "198", "name": "تاج هابي وشريط عادي", "category": "الاحتفالات", "cost": 50.0, "wholesale": 65.0, "retail": 65.0, "qty": 1.0}, {"id": "199", "code": "199", "name": "تاج هابي وشريط بيلمع", "category": "الاحتفالات", "cost": 55.0, "wholesale": 71.5, "retail": 70.0, "qty": 4.0}, {"id": "200", "code": "200", "name": "كارت شمع عيد ميلاد", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 1.0}, {"id": "202", "code": "202", "name": "سريا نور هداية", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.21, "qty": 6.0}, {"id": "203", "code": "203", "name": "قبعة عيد ميلاد", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 20.0, "qty": 45.0}, {"id": "204", "code": "204", "name": "طربوش كبير", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 7.0, "qty": 159.0}, {"id": "205", "code": "205", "name": "طربوش صغير", "category": "الاحتفالات", "cost": 4.0, "wholesale": 5.2, "retail": 6.0, "qty": 99.0}, {"id": "206", "code": "206", "name": "قناع لوكس", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 5.0}, {"id": "207", "code": "207", "name": "شمع سدس كبير", "category": "الاحتفالات", "cost": 4.52, "wholesale": 5.88, "retail": 8.0, "qty": 102.0}, {"id": "208", "code": "208", "name": "شمع سدس رفيع", "category": "الاحتفالات", "cost": 2.62, "wholesale": 3.41, "retail": 6.0, "qty": 131.0}, {"id": "209", "code": "209", "name": "ورق فوم لميع", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 7.5, "qty": 25.0}, {"id": "210", "code": "210", "name": "كيس سبوع مكعب", "category": "الاحتفالات", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": 3.0}, {"id": "211", "code": "211", "name": "كيس سبوع ارنب", "category": "الاحتفالات", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": -1.0}, {"id": "212", "code": "212", "name": "ستائر نحاسي", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 20.0, "qty": 0.0}, {"id": "213", "code": "213", "name": "شريط حلواني", "category": "الاحتفالات", "cost": 13.24, "wholesale": 17.21, "retail": 25.0, "qty": 17.0}, {"id": "214", "code": "214", "name": "بصمة كتب الكتاب", "category": "الاحتفالات", "cost": 45.0, "wholesale": 58.5, "retail": 60.0, "qty": 5.0}, {"id": "215", "code": "215", "name": "شريط تنسيق بلانين ارش", "category": "الاحتفالات", "cost": 9.43, "wholesale": 12.26, "retail": 20.0, "qty": -66.0}, {"id": "216", "code": "216", "name": "مشبك ملون خشب", "category": "الاحتفالات", "cost": 0.5, "wholesale": 0.65, "retail": 1.0, "qty": 190.0}, {"id": "217", "code": "217", "name": "دبل فيس نقط", "category": "الاحتفالات", "cost": 6.38, "wholesale": 8.29, "retail": 15.0, "qty": 15.25}, {"id": "218", "code": "218", "name": "بالون قلب", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": -20.0}, {"id": "219", "code": "219", "name": "زينة بطيخ وسط", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 2.0}, {"id": "220", "code": "220", "name": "بالون ترتر سايب", "category": "الاحتفالات", "cost": 1.5, "wholesale": 1.95, "retail": 4.0, "qty": 237.0}, {"id": "221", "code": "221", "name": "طبق عيد ميلاد شعبي", "category": "الاحتفالات", "cost": 0.4, "wholesale": 0.52, "retail": 0.95, "qty": 184.0}, {"id": "222", "code": "222", "name": "كلمة شيكني بدبلته فوم", "category": "الاحتفالات", "cost": 30.0, "wholesale": 39.0, "retail": 40.0, "qty": 7.0}, {"id": "223", "code": "223", "name": "شكل بيبي سبوع فوم", "category": "الاحتفالات", "cost": 30.0, "wholesale": 39.0, "retail": 40.0, "qty": 5.0}, {"id": "224", "code": "224", "name": "تاج فضي الوان شنطة", "category": "الاحتفالات", "cost": 12.0, "wholesale": 15.6, "retail": 20.0, "qty": 3.0}, {"id": "225", "code": "225", "name": "اللهم اسعد اهل البيت ليزر", "category": "الاحتفالات", "cost": 35.0, "wholesale": 45.5, "retail": 50.0, "qty": 11.0}, {"id": "226", "code": "226", "name": "سبورة اخت العروسة", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 80.0}, {"id": "228", "code": "228", "name": "منديل كتب كتاب", "category": "الاحتفالات", "cost": 40.0, "wholesale": 52.0, "retail": 50.0, "qty": 5.0}, {"id": "229", "code": "229", "name": "بوكس خاتم", "category": "الاحتفالات", "cost": 3.0, "wholesale": 3.9, "retail": 7.0, "qty": 38.0}, {"id": "230", "code": "230", "name": "بوكس سلسلة", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 25.0}, {"id": "231", "code": "231", "name": "كارت عيد ميلاد بالظرف", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 7.0, "qty": 108.0}, {"id": "232", "code": "232", "name": "تاج اخت العروسة", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 17.0}, {"id": "233", "code": "233", "name": "ماسك شعبي", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 4.0}, {"id": "234", "code": "234", "name": "تاج ورد", "category": "الاحتفالات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 3.0}, {"id": "235", "code": "235", "name": "كلمة هابي بيرث دي ورق", "category": "الاحتفالات", "cost": 40.0, "wholesale": 52.0, "retail": 50.0, "qty": 3.0}, {"id": "236", "code": "236", "name": "كيس بالون مائة ب 5 ج ص", "category": "الاحتفالات", "cost": 2.5, "wholesale": 3.25, "retail": 5.0, "qty": -4.0}, {"id": "237", "code": "237", "name": "بالون فضي كروم", "category": "الاحتفالات", "cost": 1.5, "wholesale": 1.95, "retail": 3.0, "qty": 50.0}, {"id": "238", "code": "238", "name": "بالون كشمير كروم", "category": "الاحتفالات", "cost": 1.7, "wholesale": 2.21, "retail": 3.0, "qty": 70.0}, {"id": "239", "code": "239", "name": "بالون استك", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 7.0, "qty": 33.0}, {"id": "240", "code": "240", "name": "بالون موف", "category": "الاحتفالات", "cost": 0.85, "wholesale": 1.11, "retail": 1.0, "qty": 150.0}, {"id": "241", "code": "241", "name": "بالون بترولي", "category": "الاحتفالات", "cost": 0.85, "wholesale": 1.11, "retail": 1.0, "qty": 120.0}, {"id": "242", "code": "242", "name": "بالون مطبوع تمر", "category": "الاحتفالات", "cost": 1.5, "wholesale": 1.95, "retail": 2.5, "qty": 195.0}, {"id": "243", "code": "243", "name": "بالون ايموشن", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 60.0}, {"id": "244", "code": "244", "name": "بالون منقط", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 54.0}, {"id": "245", "code": "245", "name": "فرع ركنة كبير", "category": "الاحتفالات", "cost": 22.0, "wholesale": 28.6, "retail": 30.0, "qty": 25.0}, {"id": "249", "code": "249", "name": "طقم شريعة", "category": "الاحتفالات", "cost": 145.0, "wholesale": 188.5, "retail": 180.0, "qty": 2.0}, {"id": "254", "code": "254", "name": "دبل فيس جل مسمار (تعليقة", "category": "الاحتفالات", "cost": 5.5, "wholesale": 7.15, "retail": 7.5, "qty": 14.0}, {"id": "255", "code": "255", "name": "دبل فيس هوروك", "category": "الاحتفالات", "cost": 1.5, "wholesale": 1.95, "retail": 3.0, "qty": 370.0}, {"id": "273", "code": "273", "name": "تعليقة خشب استاند", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 3.0}, {"id": "281", "code": "281", "name": "طبق ديكور كلمة محمد", "category": "الاحتفالات", "cost": 100.0, "wholesale": 130.0, "retail": 135.0, "qty": 3.0}, {"id": "282", "code": "282", "name": "كفاية غزالة مدهبة", "category": "الاحتفالات", "cost": 120.0, "wholesale": 156.0, "retail": 150.0, "qty": 0.0}, {"id": "285", "code": "285", "name": "كارت سيمة هدايا", "category": "الاحتفالات", "cost": 65.0, "wholesale": 84.5, "retail": 110.0, "qty": 1.0}, {"id": "286", "code": "286", "name": "ميدالية خشب", "category": "الاحتفالات", "cost": 2.5, "wholesale": 3.25, "retail": 5.0, "qty": 7.0}, {"id": "376", "code": "376", "name": "كارت شمع اسمر منقط", "category": "الاحتفالات", "cost": 17.19, "wholesale": 22.35, "retail": 30.0, "qty": 4.0}, {"id": "377", "code": "377", "name": "بالون مشكل", "category": "الاحتفالات", "cost": 0.5, "wholesale": 0.65, "retail": 1.0, "qty": -596.0}, {"id": "481", "code": "481", "name": "شمع كارت طويل", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 2.0}, {"id": "482", "code": "482", "name": "بالون ايموشن", "category": "الاحتفالات", "cost": 0.9, "wholesale": 1.17, "retail": 2.0, "qty": 242.0}, {"id": "483", "code": "483", "name": "بالون كروم ازرق", "category": "الاحتفالات", "cost": 1.7, "wholesale": 2.21, "retail": 4.0, "qty": 45.0}, {"id": "484", "code": "484", "name": "كروم دهبي", "category": "الاحتفالات", "cost": 1.7, "wholesale": 2.21, "retail": 4.0, "qty": 40.0}, {"id": "485", "code": "485", "name": "بالون كروم بنفسجي", "category": "الاحتفالات", "cost": 0.0, "wholesale": 0.0, "retail": 4.0, "qty": 45.0}, {"id": "486", "code": "486", "name": "تلج افراح", "category": "الاحتفالات", "cost": 20.41, "wholesale": 26.53, "retail": 25.0, "qty": 7.0}, {"id": "487", "code": "487", "name": "مفرع ورق كبير", "category": "الاحتفالات", "cost": 22.06, "wholesale": 28.68, "retail": 30.0, "qty": 2.0}, {"id": "488", "code": "488", "name": "شمع حلزوني", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 20.0, "qty": 1.0}, {"id": "489", "code": "489", "name": "ستائر قلب نحاسي", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 2.0}, {"id": "490", "code": "490", "name": "ستائر قلب دهبي", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 0.0}, {"id": "491", "code": "491", "name": "ستائر قلب فضي", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 2.0}, {"id": "492", "code": "492", "name": "ستائر قلب احمر", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 5.0}, {"id": "494", "code": "494", "name": "فراشة معدن", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 4.0}, {"id": "495", "code": "495", "name": "فراشة الوان", "category": "الاحتفالات", "cost": 25.0, "wholesale": 32.5, "retail": 40.0, "qty": 2.0}, {"id": "496", "code": "496", "name": "وردة هيليوم", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 3.0}, {"id": "497", "code": "497", "name": "بوب كورن مجسم", "category": "الاحتفالات", "cost": 17.5, "wholesale": 22.75, "retail": 35.0, "qty": 1.0}, {"id": "498", "code": "498", "name": "قلب بدلة عريس وعروسة", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 35.0, "qty": 6.0}, {"id": "499", "code": "499", "name": "مجموعة قلوب", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 6.0}, {"id": "500", "code": "500", "name": "كارت بالون شفاف مطبوع", "category": "الاحتفالات", "cost": 8.0, "wholesale": 10.4, "retail": 15.0, "qty": 20.0}, {"id": "501", "code": "501", "name": "حبل زينة عيد ميلاد استتش", "category": "الاحتفالات", "cost": 30.0, "wholesale": 39.0, "retail": 45.0, "qty": 3.0}, {"id": "502", "code": "502", "name": "حبل زينة مقصوص", "category": "الاحتفالات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 3.0}, {"id": "503", "code": "503", "name": "خروف خشب", "category": "الاحتفالات", "cost": 60.0, "wholesale": 78.0, "retail": 90.0, "qty": 0.0}, {"id": "504", "code": "504", "name": "بالون مطبوع بقرة", "category": "الاحتفالات", "cost": 1.5, "wholesale": 1.95, "retail": 3.0, "qty": 152.0}, {"id": "505", "code": "505", "name": "بالون مزمار", "category": "الاحتفالات", "cost": 0.5, "wholesale": 0.65, "retail": 1.0, "qty": 295.0}, {"id": "506", "code": "506", "name": "مزمار", "category": "الاحتفالات", "cost": 1.0, "wholesale": 1.3, "retail": 2.0, "qty": 43.0}, {"id": "507", "code": "507", "name": "كيس بالون مائة ب 5 ج ص", "category": "الاحتفالات", "cost": 1.4, "wholesale": 1.82, "retail": 5.0, "qty": 41.0}, {"id": "508", "code": "508", "name": "شمع عيد ميلاد حلزوني", "category": "الاحتفالات", "cost": 11.0, "wholesale": 14.3, "retail": 25.0, "qty": 7.0}, {"id": "509", "code": "509", "name": "زينة بطيخ ص", "category": "الاحتفالات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 9.0}, {"id": "510", "code": "510", "name": "زينة بطيخ ك", "category": "الاحتفالات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 5.0}, {"id": "511", "code": "511", "name": "كيس بالون مشكل ك 90ق", "category": "الاحتفالات", "cost": 55.0, "wholesale": 71.5, "retail": 70.0, "qty": -13.0}, {"id": "575", "code": "575", "name": "بالون فويت", "category": "الاحتفالات", "cost": 0.5, "wholesale": 0.65, "retail": 1.0, "qty": 290.0}, {"id": "576", "code": "576", "name": "بالون مطبوع كل عام وانتم", "category": "الاحتفالات", "cost": 0.85, "wholesale": 1.11, "retail": 2.0, "qty": 88.0}, {"id": "577", "code": "577", "name": "شمع حلزوني في قطعة ثاني", "category": "الاحتفالات", "cost": 25.0, "wholesale": 32.5, "retail": 30.0, "qty": 2.0}, {"id": "578", "code": "578", "name": "شمع قلم", "category": "الاحتفالات", "cost": 12.5, "wholesale": 16.25, "retail": 25.0, "qty": 21.0}, {"id": "579", "code": "579", "name": "فرع هابي ورق تاج + شخصيات", "category": "الاحتفالات", "cost": 25.0, "wholesale": 32.5, "retail": 50.0, "qty": 10.0}, {"id": "580", "code": "580", "name": "فرع هابي ورق لوكس", "category": "الاحتفالات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 4.0}, {"id": "792", "code": "792", "name": "حروف وارقام لميع", "category": "الاحتفالات", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 23.0}, {"id": "171", "code": "171", "name": "دبلة مخطوبة هيليوم", "category": "الديكورات", "cost": 18.29, "wholesale": 23.78, "retail": 35.0, "qty": 15.0}, {"id": "227", "code": "227", "name": "شكل مغناطيس خشب ليزر مطعم", "category": "الديكورات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 3.0}, {"id": "246", "code": "246", "name": "كيس كوخ ركنة صغير", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 150.0, "qty": 5.0}, {"id": "247", "code": "247", "name": "كيس مفرش نيش", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 150.0, "qty": 3.0}, {"id": "248", "code": "248", "name": "كيس مفرش نيش", "category": "الديكورات", "cost": 85.0, "wholesale": 110.5, "retail": 105.0, "qty": 2.0}, {"id": "250", "code": "250", "name": "كيس هدايا ليزر", "category": "الديكورات", "cost": 90.0, "wholesale": 117.0, "retail": 140.0, "qty": 0.0}, {"id": "251", "code": "251", "name": "طقم مفرش تسريحة", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 185.0, "qty": 0.0}, {"id": "252", "code": "252", "name": "طقم مفرش تسريحة", "category": "الديكورات", "cost": 185.0, "wholesale": 240.5, "retail": 250.0, "qty": 1.0}, {"id": "253", "code": "253", "name": "طقم مفرش تسريحة", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 205.0, "qty": 2.0}, {"id": "254-2", "code": "254-2", "name": "طقم مفرش تسريحة", "category": "الديكورات", "cost": 135.0, "wholesale": 175.5, "retail": 180.0, "qty": 0.0}, {"id": "255-2", "code": "255-2", "name": "مفرش طاووس مربع", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 200.0, "qty": 1.0}, {"id": "256", "code": "256", "name": "مفرش مربع", "category": "الديكورات", "cost": 95.0, "wholesale": 123.5, "retail": 155.0, "qty": 1.0}, {"id": "257", "code": "257", "name": "مفرش مربع", "category": "الديكورات", "cost": 130.0, "wholesale": 169.0, "retail": 175.0, "qty": 2.0}, {"id": "258", "code": "258", "name": "ستارة حوض", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 65.0, "qty": 0.0}, {"id": "259", "code": "259", "name": "ستارة مطبخ", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 1.0}, {"id": "260", "code": "260", "name": "بوز مخدة", "category": "الديكورات", "cost": 25.0, "wholesale": 32.5, "retail": 45.0, "qty": 11.0}, {"id": "261", "code": "261", "name": "علبة منديل فرو", "category": "الديكورات", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 3.0}, {"id": "262", "code": "262", "name": "مفرش تسريحة شعبي", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 70.0, "qty": 3.0}, {"id": "263", "code": "263", "name": "مفرش مربع شعبي", "category": "الديكورات", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 2.0}, {"id": "266", "code": "266", "name": "استيكر بارز فراشات", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 40.0, "qty": 3.0}, {"id": "267", "code": "267", "name": "استيكر بارز ديكور وورود", "category": "الديكورات", "cost": 35.0, "wholesale": 45.5, "retail": 45.0, "qty": 16.0}, {"id": "268", "code": "268", "name": "استيكر بارز نبيذ 35", "category": "الديكورات", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": 8.0}, {"id": "269", "code": "269", "name": "استيكر فازة صغيرة", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 7.0}, {"id": "270", "code": "270", "name": "استيكر أطفال ديزني", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 7.0}, {"id": "271", "code": "271", "name": "استيكر أطفال كرتون عادي", "category": "الديكورات", "cost": 18.0, "wholesale": 23.4, "retail": 25.0, "qty": 17.0}, {"id": "272", "code": "272", "name": "استيكر أطفال كرتون صغير", "category": "الديكورات", "cost": 7.0, "wholesale": 9.1, "retail": 10.0, "qty": 5.0}, {"id": "274", "code": "274", "name": "سداسي بلاستيك", "category": "الديكورات", "cost": 18.0, "wholesale": 23.4, "retail": 30.0, "qty": 0.0}, {"id": "275", "code": "275", "name": "كفر غاز", "category": "الديكورات", "cost": 30.0, "wholesale": 39.0, "retail": 40.0, "qty": 2.0}, {"id": "276", "code": "276", "name": "كفر فوق الثلاجة", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 50.0, "qty": 1.0}, {"id": "277", "code": "277", "name": "كفر غسالة اتوماتيك", "category": "الديكورات", "cost": 120.0, "wholesale": 156.0, "retail": 145.0, "qty": 2.0}, {"id": "278", "code": "278", "name": "كفر غسالة فوق اتوماتيك", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 165.0, "qty": 2.0}, {"id": "279", "code": "279", "name": "رول رخامي عادي", "category": "الديكورات", "cost": 55.0, "wholesale": 71.5, "retail": 85.0, "qty": 4.0}, {"id": "280", "code": "280", "name": "رول خشابي عادي", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 0.0}, {"id": "283", "code": "283", "name": "علبة منديل بايلر شغار", "category": "الديكورات", "cost": 120.0, "wholesale": 156.0, "retail": 160.0, "qty": 0.0}, {"id": "284", "code": "284", "name": "منبه أحمر", "category": "الديكورات", "cost": 75.0, "wholesale": 97.5, "retail": 110.0, "qty": 0.0}, {"id": "287", "code": "287", "name": "ساعة أطفال ميني", "category": "الديكورات", "cost": 145.0, "wholesale": 188.5, "retail": 155.0, "qty": 1.0}, {"id": "288", "code": "288", "name": "ساعة 260/11", "category": "الديكورات", "cost": 175.0, "wholesale": 227.5, "retail": 260.0, "qty": 3.0}, {"id": "289", "code": "289", "name": "ساعة 190/18", "category": "الديكورات", "cost": 130.0, "wholesale": 169.0, "retail": 190.0, "qty": 1.0}, {"id": "290", "code": "290", "name": "مراية كف", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 100.0, "qty": 0.0}, {"id": "291", "code": "291", "name": "علبة بخور 15 قطع", "category": "الديكورات", "cost": 4.0, "wholesale": 5.2, "retail": 8.0, "qty": 207.0}, {"id": "292", "code": "292", "name": "لمبة بلوتوث", "category": "الديكورات", "cost": 135.0, "wholesale": 175.5, "retail": 180.0, "qty": 0.0}, {"id": "293", "code": "293", "name": "غيار فواحة جلد", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 4.0}, {"id": "294", "code": "294", "name": "شريط ستان أبيض وسط", "category": "الديكورات", "cost": 8.57, "wholesale": 11.14, "retail": 20.0, "qty": 10.0}, {"id": "295", "code": "295", "name": "شريط ستان أسود وسط", "category": "الديكورات", "cost": 8.62, "wholesale": 11.21, "retail": 20.0, "qty": 16.0}, {"id": "296", "code": "296", "name": "شريط ستان ذهبي وسط", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 11.0}, {"id": "297", "code": "297", "name": "شريط ستان ذهبي يلمع", "category": "الديكورات", "cost": 12.0, "wholesale": 15.6, "retail": 20.0, "qty": 2.0}, {"id": "298", "code": "298", "name": "شريط ستان أحمر وسط", "category": "الديكورات", "cost": 8.4, "wholesale": 10.92, "retail": 20.0, "qty": 3.0}, {"id": "299", "code": "299", "name": "شريط ستان فضي وسط", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 8.0}, {"id": "300", "code": "300", "name": "شريط ستان أبيض رفيع", "category": "الديكورات", "cost": 5.14, "wholesale": 6.68, "retail": 10.0, "qty": 19.0}, {"id": "301", "code": "301", "name": "شريط ستان أحمر رفيع", "category": "الديكورات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 6.0}, {"id": "302", "code": "302", "name": "عش النملة", "category": "الديكورات", "cost": 5.0, "wholesale": 6.5, "retail": 7.5, "qty": 1.0}, {"id": "303", "code": "303", "name": "تابلوة فرداني صغير", "category": "الديكورات", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 3.0}, {"id": "304", "code": "304", "name": "طقم حامل نيش 6 ق", "category": "الديكورات", "cost": 40.0, "wholesale": 52.0, "retail": 60.0, "qty": 3.0}, {"id": "305", "code": "305", "name": "طقم فازة 3 ق ك 45", "category": "الديكورات", "cost": 375.0, "wholesale": 487.5, "retail": 450.0, "qty": 1.0}, {"id": "306", "code": "306", "name": "تابلوة ساعة 175", "category": "الديكورات", "cost": 175.0, "wholesale": 227.5, "retail": 275.0, "qty": 1.0}, {"id": "307", "code": "307", "name": "فازة خشب كبيرة", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 1.0}, {"id": "308", "code": "308", "name": "تابلوة 3 ق 60*90", "category": "الديكورات", "cost": 93.4, "wholesale": 121.42, "retail": 140.0, "qty": 39.0}, {"id": "309", "code": "309", "name": "تابلوة 5 ق", "category": "الديكورات", "cost": 200.0, "wholesale": 260.0, "retail": 275.0, "qty": 2.0}, {"id": "310", "code": "310", "name": "فازة أكريليك ك", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 200.0, "qty": 0.0}, {"id": "311", "code": "311", "name": "صلى على النبي", "category": "الديكورات", "cost": 17.69, "wholesale": 23.0, "retail": 25.0, "qty": 20.0}, {"id": "312", "code": "312", "name": "صلى على النبي ص", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 0.0}, {"id": "313", "code": "313", "name": "هذا من فضل ربي", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 60.0, "qty": 4.0}, {"id": "314", "code": "314", "name": "أباجورة مفرمة", "category": "الديكورات", "cost": 155.0, "wholesale": 201.5, "retail": 210.0, "qty": 4.0}, {"id": "315", "code": "315", "name": "أباجورة نوم", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 180.0, "qty": 1.0}, {"id": "316", "code": "316", "name": "أباجورة كريستال", "category": "الديكورات", "cost": 145.0, "wholesale": 188.5, "retail": 180.0, "qty": 0.0}, {"id": "317", "code": "317", "name": "أباجورة كريستال ورق شجر", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 210.0, "qty": 1.0}, {"id": "318", "code": "318", "name": "طقم عبلة 4 قطع", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 210.0, "qty": 3.0}, {"id": "319", "code": "319", "name": "طقم عبلة 2 قطع", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 90.0, "qty": 0.0}, {"id": "320", "code": "320", "name": "طقم فازات 2 قطع أسود", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 210.0, "qty": 1.0}, {"id": "321", "code": "321", "name": "طقم دوتين 2 قطع أسود", "category": "الديكورات", "cost": 120.0, "wholesale": 156.0, "retail": 210.0, "qty": 0.0}, {"id": "322", "code": "322", "name": "طقم 3 قطع بيج", "category": "الديكورات", "cost": 190.0, "wholesale": 247.0, "retail": 250.0, "qty": 1.0}, {"id": "323", "code": "323", "name": "طقم 3 قطع ريشة أسود", "category": "الديكورات", "cost": 190.0, "wholesale": 247.0, "retail": 250.0, "qty": 1.0}, {"id": "324", "code": "324", "name": "طقم الاحتواء", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 200.0, "qty": 1.0}, {"id": "325", "code": "325", "name": "ستور ديكور كلمة love", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 200.0, "qty": 1.0}, {"id": "326", "code": "326", "name": "شنطة بكورة كريستال", "category": "الديكورات", "cost": 220.0, "wholesale": 286.0, "retail": 300.0, "qty": 0.0}, {"id": "327", "code": "327", "name": "طقم شمعدان", "category": "الديكورات", "cost": 180.0, "wholesale": 234.0, "retail": 250.0, "qty": 0.0}, {"id": "328", "code": "328", "name": "فازة فرداني", "category": "الديكورات", "cost": 70.0, "wholesale": 91.0, "retail": 100.0, "qty": 3.0}, {"id": "329", "code": "329", "name": "برواز صور 4 ق 20*25", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 80.0, "qty": 3.0}, {"id": "330", "code": "330", "name": "برواز صور 15*20", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 60.0, "qty": 0.0}, {"id": "331", "code": "331", "name": "برواز صور 13*18", "category": "الديكورات", "cost": 40.0, "wholesale": 52.0, "retail": 55.0, "qty": 0.0}, {"id": "332", "code": "332", "name": "أباجورة ميني أطفال", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 160.0, "qty": 3.0}, {"id": "333", "code": "333", "name": "أباجورة تاتش صفر", "category": "الديكورات", "cost": 130.0, "wholesale": 169.0, "retail": 175.0, "qty": -1.0}, {"id": "334", "code": "334", "name": "أباجورة تاتش أسطواني", "category": "الديكورات", "cost": 130.0, "wholesale": 169.0, "retail": 175.0, "qty": 1.0}, {"id": "335", "code": "335", "name": "شكل مذهب 15", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 160.0, "qty": 6.0}, {"id": "336", "code": "336", "name": "مصحف ك", "category": "الديكورات", "cost": 55.0, "wholesale": 71.5, "retail": 65.0, "qty": 2.0}, {"id": "337", "code": "337", "name": "مصحف ص", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 55.0, "qty": 1.0}, {"id": "338", "code": "338", "name": "ديكور هدايا شكل ساقية", "category": "الديكورات", "cost": 160.0, "wholesale": 208.0, "retail": 180.0, "qty": 3.0}, {"id": "339", "code": "339", "name": "ملاحة عريس وعروسة 2 قطع", "category": "الديكورات", "cost": 30.0, "wholesale": 39.0, "retail": 40.0, "qty": 1.0}, {"id": "340", "code": "340", "name": "سبحة إلكتروني", "category": "الديكورات", "cost": 9.0, "wholesale": 11.7, "retail": 15.0, "qty": 30.0}, {"id": "341", "code": "341", "name": "بلورة ص", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 2.0}, {"id": "342", "code": "342", "name": "بلورة وسط", "category": "الديكورات", "cost": 80.0, "wholesale": 104.0, "retail": 110.0, "qty": 4.0}, {"id": "343", "code": "343", "name": "طقم فازات ص 3 قطع", "category": "الديكورات", "cost": 80.0, "wholesale": 104.0, "retail": 110.0, "qty": 3.0}, {"id": "344", "code": "344", "name": "زجاج رسايل وسط", "category": "الديكورات", "cost": 17.0, "wholesale": 22.1, "retail": 25.0, "qty": 2.0}, {"id": "345", "code": "345", "name": "فازة أسود لوكس", "category": "الديكورات", "cost": 90.0, "wholesale": 117.0, "retail": 130.0, "qty": 1.0}, {"id": "346", "code": "346", "name": "مراية سحرية", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 175.0, "qty": 1.0}, {"id": "347", "code": "347", "name": "ساعة ك ش 200", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 200.0, "qty": 2.0}, {"id": "348", "code": "348", "name": "ساعة ص ش 160", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 160.0, "qty": 1.0}, {"id": "349", "code": "349", "name": "علبة منديل خشب", "category": "الديكورات", "cost": 35.0, "wholesale": 45.5, "retail": 55.0, "qty": 7.0}, {"id": "350", "code": "350", "name": "كتاب ديكور", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 7.0}, {"id": "351", "code": "351", "name": "ساعة أرقام ليزر", "category": "الديكورات", "cost": 280.0, "wholesale": 364.0, "retail": 360.0, "qty": 0.0}, {"id": "352", "code": "352", "name": "تعليقة مفاتيح خشب", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 65.0, "qty": 5.0}, {"id": "353", "code": "353", "name": "شمع شمعدان ك", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 6.0}, {"id": "354", "code": "354", "name": "علبة منديل خشب لوكس", "category": "الديكورات", "cost": 100.0, "wholesale": 130.0, "retail": 160.0, "qty": 2.0}, {"id": "355", "code": "355", "name": "بينور ك حرف b", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 3.0}, {"id": "356", "code": "356", "name": "بينور ك حرف f", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 4.0}, {"id": "357", "code": "357", "name": "بينور ك حرف g", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "358", "code": "358", "name": "بينور ك حرف L", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 2.0}, {"id": "359", "code": "359", "name": "بينور ك حرف t", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "360", "code": "360", "name": "بينور ك حرف m", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 2.0}, {"id": "361", "code": "361", "name": "بينور ك حرف h", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "362", "code": "362", "name": "بينور ك حرف r", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "363", "code": "363", "name": "بينور ك حرف c", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 2.0}, {"id": "364", "code": "364", "name": "بينور ك حرف d", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "365", "code": "365", "name": "بينور ص حرف L", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 45.0, "qty": 4.0}, {"id": "366", "code": "366", "name": "بينور ص حرف w", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 45.0, "qty": 2.0}, {"id": "367", "code": "367", "name": "بينور ص حرف e", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 45.0, "qty": 2.0}, {"id": "368", "code": "368", "name": "بينور ص حرف j", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 45.0, "qty": 3.0}, {"id": "369", "code": "369", "name": "بينور ص حرف f", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 45.0, "qty": 1.0}, {"id": "370", "code": "370", "name": "بينور ص حرف n", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 45.0, "qty": 1.0}, {"id": "371", "code": "371", "name": "شكل بينور & and", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 85.0, "qty": 3.0}, {"id": "372", "code": "372", "name": "فراشة بينور هدايا", "category": "الديكورات", "cost": 50.0, "wholesale": 65.0, "retail": 85.0, "qty": 2.0}, {"id": "373", "code": "373", "name": "وزة بينور هدايا", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "374", "code": "374", "name": "نجمة بينور هدايا", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 85.0, "qty": 1.0}, {"id": "375", "code": "375", "name": "تابلوة قطعة واحدة ص", "category": "الديكورات", "cost": 25.0, "wholesale": 32.5, "retail": 40.0, "qty": 1.0}, {"id": "395", "code": "395", "name": "مغناطيس ثلاجة أزكار", "category": "الديكورات", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": 5.0}, {"id": "396", "code": "396", "name": "دبل فيس شفاف 12م", "category": "الديكورات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 7.0}, {"id": "397", "code": "397", "name": "دبل فيس شفاف 18م", "category": "الديكورات", "cost": 21.0, "wholesale": 27.3, "retail": 35.0, "qty": -1.0}, {"id": "398", "code": "398", "name": "دبل فيس شفاف 24م", "category": "الديكورات", "cost": 27.0, "wholesale": 35.1, "retail": 40.0, "qty": 4.0}, {"id": "399", "code": "399", "name": "شمع إلكتروني ص", "category": "الديكورات", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 161.0}, {"id": "400", "code": "400", "name": "شمع إلكتروني شفاف ك", "category": "الديكورات", "cost": 17.0, "wholesale": 22.1, "retail": 25.0, "qty": 3.0}, {"id": "401", "code": "401", "name": "شمع إلكتروني شفاف ص", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 20.0}, {"id": "402", "code": "402", "name": "بلورة ك موسيقي 180200", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 210.0, "qty": 4.0}, {"id": "512", "code": "512", "name": "دلاية خشب قرآن ك", "category": "الديكورات", "cost": 35.0, "wholesale": 45.5, "retail": 60.0, "qty": 6.0}, {"id": "513", "code": "513", "name": "دلاية خشب قرآن وسط", "category": "الديكورات", "cost": 30.0, "wholesale": 39.0, "retail": 60.0, "qty": 2.0}, {"id": "514", "code": "514", "name": "علبة مناديل فيونكة بلاستيك", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 65.0, "qty": 11.0}, {"id": "515", "code": "515", "name": "ساعة مربعة وليد 275", "category": "الديكورات", "cost": 195.0, "wholesale": 253.5, "retail": 275.0, "qty": 1.0}, {"id": "516", "code": "516", "name": "ساعة نصفين 200", "category": "الديكورات", "cost": 125.0, "wholesale": 162.5, "retail": 200.0, "qty": 2.0}, {"id": "517", "code": "517", "name": "ساعة sh", "category": "الديكورات", "cost": 220.0, "wholesale": 286.0, "retail": 300.0, "qty": 1.0}, {"id": "518", "code": "518", "name": "ساعة ميدان جامبو 300", "category": "الديكورات", "cost": 200.0, "wholesale": 260.0, "retail": 300.0, "qty": -1.0}, {"id": "519", "code": "519", "name": "ساعة 320 sh136", "category": "الديكورات", "cost": 240.0, "wholesale": 312.0, "retail": 320.0, "qty": 1.0}, {"id": "520", "code": "520", "name": "ساعة هرم 250", "category": "الديكورات", "cost": 155.0, "wholesale": 201.5, "retail": 250.0, "qty": 2.0}, {"id": "521", "code": "521", "name": "أباجورة وتاسة شفافة", "category": "الديكورات", "cost": 28.35, "wholesale": 36.86, "retail": 50.0, "qty": 12.0}, {"id": "522", "code": "522", "name": "رول رخام حراري 5 متر", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 150.0, "qty": 7.0}, {"id": "523", "code": "523", "name": "رول مفرش دولاب", "category": "الديكورات", "cost": 27.0, "wholesale": 35.1, "retail": 35.0, "qty": 11.0}, {"id": "524", "code": "524", "name": "مفرش دولاب nr", "category": "الديكورات", "cost": 23.0, "wholesale": 29.9, "retail": 30.0, "qty": 13.75}, {"id": "525", "code": "525", "name": "مفرش مربع بوزة", "category": "الديكورات", "cost": 110.0, "wholesale": 143.0, "retail": 160.0, "qty": 2.0}, {"id": "526", "code": "526", "name": "مفرش مستطيل دواير", "category": "الديكورات", "cost": 75.0, "wholesale": 97.5, "retail": 125.0, "qty": 1.0}, {"id": "527", "code": "527", "name": "مفرش مستطيل مبطن", "category": "الديكورات", "cost": 145.0, "wholesale": 188.5, "retail": 200.0, "qty": 1.0}, {"id": "528", "code": "528", "name": "مفرش مربع مكرمية", "category": "الديكورات", "cost": 175.0, "wholesale": 227.5, "retail": 250.0, "qty": 2.0}, {"id": "531", "code": "531", "name": "مقلم جبس", "category": "الديكورات", "cost": 10.0, "wholesale": 13.0, "retail": 25.0, "qty": 43.0}, {"id": "532", "code": "532", "name": "طقم دوتس جبس", "category": "الديكورات", "cost": 90.0, "wholesale": 117.0, "retail": 150.0, "qty": 0.0}, {"id": "533", "code": "533", "name": "طقم فازات زجاج سحابة", "category": "الديكورات", "cost": 100.0, "wholesale": 130.0, "retail": 175.0, "qty": 1.0}, {"id": "534", "code": "534", "name": "طقم فازات خزف كبير", "category": "الديكورات", "cost": 175.0, "wholesale": 227.5, "retail": 250.0, "qty": 1.0}, {"id": "535", "code": "535", "name": "طقم خزف ص", "category": "الديكورات", "cost": 150.0, "wholesale": 195.0, "retail": 250.0, "qty": 2.0}, {"id": "536", "code": "536", "name": "طقم دوتس 3 ق", "category": "الديكورات", "cost": 128.57, "wholesale": 167.14, "retail": 175.0, "qty": 6.0}, {"id": "537", "code": "537", "name": "طقم دوتس مربع 3 ق", "category": "الديكورات", "cost": 175.0, "wholesale": 227.5, "retail": 250.0, "qty": 2.0}, {"id": "538", "code": "538", "name": "حبل ورق شجر", "category": "الديكورات", "cost": 11.25, "wholesale": 14.63, "retail": 25.0, "qty": 3.0}, {"id": "539", "code": "539", "name": "استيكر تابلوة 1*3", "category": "الديكورات", "cost": 35.0, "wholesale": 45.5, "retail": 60.0, "qty": 13.0}, {"id": "540", "code": "540", "name": "3d استيكر فازة", "category": "الديكورات", "cost": 27.5, "wholesale": 35.75, "retail": 45.0, "qty": 11.0}, {"id": "541", "code": "541", "name": "المعوذات 3 ق", "category": "الديكورات", "cost": 26.5, "wholesale": 34.45, "retail": 35.0, "qty": 3.0}, {"id": "542", "code": "542", "name": "سبحة إلكترونية 25 242", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 3.0}, {"id": "543", "code": "543", "name": "شكل سداسي خشب", "category": "الديكورات", "cost": 120.0, "wholesale": 156.0, "retail": 150.0, "qty": 5.0}, {"id": "544", "code": "544", "name": "مقلمة أشكال", "category": "الديكورات", "cost": 85.0, "wholesale": 110.5, "retail": 120.0, "qty": 8.0}, {"id": "545", "code": "545", "name": "مقلمة استاند", "category": "الديكورات", "cost": 135.0, "wholesale": 175.5, "retail": 175.0, "qty": 3.0}, {"id": "546", "code": "546", "name": "مقلمة فيونكة", "category": "الديكورات", "cost": 135.0, "wholesale": 175.5, "retail": 175.0, "qty": -3.0}, {"id": "547", "code": "547", "name": "طبق تسالي أكريليك", "category": "الديكورات", "cost": 160.0, "wholesale": 208.0, "retail": 200.0, "qty": 4.0}, {"id": "548", "code": "548", "name": "طبق فويل ص", "category": "الديكورات", "cost": 6.0, "wholesale": 7.8, "retail": 10.0, "qty": 5.0}, {"id": "549", "code": "549", "name": "بوت زرع برجول", "category": "الديكورات", "cost": 250.0, "wholesale": 325.0, "retail": 350.0, "qty": 4.0}, {"id": "550", "code": "550", "name": "بوت زرع موز 7 ورقات", "category": "الديكورات", "cost": 450.0, "wholesale": 585.0, "retail": 600.0, "qty": 2.0}, {"id": "551", "code": "551", "name": "بوت زرع موز 18 ورقة", "category": "الديكورات", "cost": 575.0, "wholesale": 747.5, "retail": 750.0, "qty": 3.0}, {"id": "552", "code": "552", "name": "بوت زرع مشمش", "category": "الديكورات", "cost": 400.0, "wholesale": 520.0, "retail": 500.0, "qty": 3.0}, {"id": "553", "code": "553", "name": "فازة فخار زرع", "category": "الديكورات", "cost": 45.0, "wholesale": 58.5, "retail": 60.0, "qty": 1.0}, {"id": "554", "code": "554", "name": "شريط ستان أحمر عريض", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 0.0}, {"id": "555", "code": "555", "name": "شريط ستان أبيض عريض", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 7.0}, {"id": "556", "code": "556", "name": "شريط ستان أسود عريض", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 13.0}, {"id": "557", "code": "557", "name": "شريط ستان روز عريض", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 5.0}, {"id": "558", "code": "558", "name": "بوت زرع صغير", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 185.0, "qty": 1.0}, {"id": "559", "code": "559", "name": "ريشة", "category": "الديكورات", "cost": 15.0, "wholesale": 19.5, "retail": 20.0, "qty": 15.0}, {"id": "560", "code": "560", "name": "بوكية ورد فئة 120", "category": "الديكورات", "cost": 90.0, "wholesale": 117.0, "retail": 120.0, "qty": 0.0}, {"id": "727", "code": "727", "name": "زينة عيد ميلاد شراشيب", "category": "الديكورات", "cost": 7.0, "wholesale": 9.1, "retail": 10.0, "qty": 22.0}, {"id": "728", "code": "728", "name": "بوت شجر 18 ورقة", "category": "الديكورات", "cost": 210.0, "wholesale": 273.0, "retail": 250.0, "qty": 4.0}, {"id": "729", "code": "729", "name": "بوت شجر 24 ورقة", "category": "الديكورات", "cost": 350.0, "wholesale": 455.0, "retail": 400.0, "qty": 1.0}, {"id": "730", "code": "730", "name": "طقم غزالة كبير", "category": "الديكورات", "cost": 330.0, "wholesale": 429.0, "retail": 450.0, "qty": 1.0}, {"id": "731", "code": "731", "name": "أباجورة زيرو سلك", "category": "الديكورات", "cost": 180.0, "wholesale": 234.0, "retail": 250.0, "qty": 0.0}, {"id": "732", "code": "732", "name": "أباجورة موجة", "category": "الديكورات", "cost": 375.0, "wholesale": 487.5, "retail": 450.0, "qty": 2.0}, {"id": "733", "code": "733", "name": "تابلوة 60*90 قطعة واحدة", "category": "الديكورات", "cost": 180.0, "wholesale": 234.0, "retail": 250.0, "qty": 1.0}, {"id": "734", "code": "734", "name": "تابلوة 50*70 قطعة واحدة", "category": "الديكورات", "cost": 135.0, "wholesale": 175.5, "retail": 175.0, "qty": 9.0}, {"id": "735", "code": "735", "name": "ورد كبير", "category": "الديكورات", "cost": 135.0, "wholesale": 175.5, "retail": 165.0, "qty": 6.0}, {"id": "736", "code": "736", "name": "ورد صغير", "category": "الديكورات", "cost": 49.0, "wholesale": 63.7, "retail": 75.0, "qty": 20.0}, {"id": "737", "code": "737", "name": "سيارة بوت", "category": "الديكورات", "cost": 155.0, "wholesale": 201.5, "retail": 210.0, "qty": 2.0}, {"id": "738", "code": "738", "name": "منظم مكياج", "category": "الديكورات", "cost": 90.0, "wholesale": 117.0, "retail": 120.0, "qty": 0.0}, {"id": "739", "code": "739", "name": "مقلمة سيارة", "category": "الديكورات", "cost": 105.0, "wholesale": 136.5, "retail": 135.0, "qty": 0.0}, {"id": "740", "code": "740", "name": "عود ريشة", "category": "الديكورات", "cost": 23.0, "wholesale": 29.9, "retail": 30.0, "qty": 20.0}, {"id": "741", "code": "741", "name": "فورجية", "category": "الديكورات", "cost": 255.0, "wholesale": 331.5, "retail": 320.0, "qty": 0.0}, {"id": "742", "code": "742", "name": "بندول", "category": "الديكورات", "cost": 105.0, "wholesale": 136.5, "retail": 150.0, "qty": 2.0}, {"id": "743", "code": "743", "name": "طقم شمعدان كريستال", "category": "الديكورات", "cost": 300.0, "wholesale": 390.0, "retail": 420.0, "qty": 1.0}, {"id": "744", "code": "744", "name": "فواحة خشب", "category": "الديكورات", "cost": 95.0, "wholesale": 123.5, "retail": 135.0, "qty": 1.0}, {"id": "745", "code": "745", "name": "فواحة كوري صغير", "category": "الديكورات", "cost": 65.0, "wholesale": 84.5, "retail": 120.0, "qty": 3.0}, {"id": "746", "code": "746", "name": "فواحة كوري كبير", "category": "الديكورات", "cost": 155.0, "wholesale": 201.5, "retail": 200.0, "qty": 2.0}, {"id": "746-2", "code": "746-2", "name": "فورجية ط", "category": "الديكورات", "cost": 195.0, "wholesale": 253.5, "retail": 250.0, "qty": 2.0}, {"id": "747", "code": "747", "name": "سيارة عصفور", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 200.0, "qty": 0.0}, {"id": "748", "code": "748", "name": "طقم شوكة", "category": "الديكورات", "cost": 195.0, "wholesale": 253.5, "retail": 275.0, "qty": 0.0}, {"id": "749", "code": "749", "name": "سيارة عجلة", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 200.0, "qty": 0.0}, {"id": "750", "code": "750", "name": "سيارة كودا", "category": "الديكورات", "cost": 100.0, "wholesale": 130.0, "retail": 150.0, "qty": 1.0}, {"id": "751", "code": "751", "name": "فازة مستوردة", "category": "الديكورات", "cost": 225.0, "wholesale": 292.5, "retail": 300.0, "qty": 4.0}, {"id": "752", "code": "752", "name": "فازة مستوردة ك", "category": "الديكورات", "cost": 285.0, "wholesale": 370.5, "retail": 375.0, "qty": 0.0}, {"id": "753", "code": "753", "name": "نتيجة دوائر", "category": "الديكورات", "cost": 125.0, "wholesale": 162.5, "retail": 200.0, "qty": 0.0}, {"id": "754", "code": "754", "name": "طقم كواكب", "category": "الديكورات", "cost": 200.0, "wholesale": 260.0, "retail": 275.0, "qty": 0.0}, {"id": "755", "code": "755", "name": "منديل بايلر", "category": "الديكورات", "cost": 225.0, "wholesale": 292.5, "retail": 300.0, "qty": 3.0}, {"id": "756", "code": "756", "name": "منديل فيونكة", "category": "الديكورات", "cost": 270.0, "wholesale": 351.0, "retail": 350.0, "qty": 0.0}, {"id": "757", "code": "757", "name": "منديل شرائح", "category": "الديكورات", "cost": 270.0, "wholesale": 351.0, "retail": 375.0, "qty": 2.0}, {"id": "758", "code": "758", "name": "طقم منديل ومنظم", "category": "الديكورات", "cost": 300.0, "wholesale": 390.0, "retail": 375.0, "qty": 1.0}, {"id": "759", "code": "759", "name": "منديل شنطة", "category": "الديكورات", "cost": 320.0, "wholesale": 416.0, "retail": 420.0, "qty": 1.0}, {"id": "760", "code": "760", "name": "أباجورة تاتش", "category": "الديكورات", "cost": 140.0, "wholesale": 182.0, "retail": 175.0, "qty": 1.0}, {"id": "761", "code": "761", "name": "شجر ليد", "category": "الديكورات", "cost": 720.0, "wholesale": 936.0, "retail": 1200.0, "qty": 0.0}, {"id": "762", "code": "762", "name": "برج إيفل", "category": "الديكورات", "cost": 60.0, "wholesale": 78.0, "retail": 75.0, "qty": 0.0}, {"id": "763", "code": "763", "name": "شعر ألوان هدايا", "category": "الديكورات", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 5.0}, {"id": "764", "code": "764", "name": "كيس بالون السعادة", "category": "الديكورات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 5.0}, {"id": "765", "code": "765", "name": "ساعة حائط m", "category": "الديكورات", "cost": 200.0, "wholesale": 260.0, "retail": 260.0, "qty": 1.0}, {"id": "766", "code": "766", "name": "زغط", "category": "الديكورات", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 18.0}, {"id": "767", "code": "767", "name": "كارت هاند ميد", "category": "الديكورات", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 2.0}, {"id": "768", "code": "768", "name": "ساعة هرم ك", "category": "الديكورات", "cost": 200.0, "wholesale": 260.0, "retail": 250.0, "qty": -1.0}, {"id": "769", "code": "769", "name": "فيونكة كبيرة", "category": "الديكورات", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 13.0}, {"id": "770", "code": "770", "name": "فيونكة صغيرة", "category": "الديكورات", "cost": 2.0, "wholesale": 2.6, "retail": 3.0, "qty": 11.0}, {"id": "384", "code": "384", "name": "شنطة هداية كبيرة", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 9.0}, {"id": "385", "code": "385", "name": "شنطة هداية وسط 01", "category": "الهدايا", "cost": 14.0, "wholesale": 18.2, "retail": 20.0, "qty": 36.0}, {"id": "386", "code": "386", "name": "شنطة هداية وسط 02", "category": "الهدايا", "cost": 13.0, "wholesale": 16.9, "retail": 20.0, "qty": 1.0}, {"id": "387", "code": "387", "name": "شنطة هداية صغيرة 00", "category": "الهدايا", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 24.0}, {"id": "388", "code": "388", "name": "شنطة هداية صغيرة 01", "category": "الهدايا", "cost": 3.5, "wholesale": 4.55, "retail": 5.0, "qty": 29.0}, {"id": "389", "code": "389", "name": "شنطة بوكس كبيرة", "category": "الهدايا", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": 26.0}, {"id": "390", "code": "390", "name": "شنطة بوكس وسط", "category": "الهدايا", "cost": 17.0, "wholesale": 22.1, "retail": 25.0, "qty": 1.0}, {"id": "391", "code": "391", "name": "شنطة هداية لوكس وسط", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 20.0, "qty": 1.0}, {"id": "392", "code": "392", "name": "شنطة هداية لوكس صغيرة", "category": "الهدايا", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": -2.0}, {"id": "393", "code": "393", "name": "شنطة قماش أخضر صغيرة", "category": "الهدايا", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 12.0}, {"id": "394", "code": "394", "name": "شنطة هداية قماش صغيرة بيج", "category": "الهدايا", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 43.0}, {"id": "529", "code": "529", "name": "شنطة هداية 12", "category": "الهدايا", "cost": 6.0, "wholesale": 7.8, "retail": 10.0, "qty": 8.0}, {"id": "530", "code": "530", "name": "بوكس ساعة", "category": "الهدايا", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 0.0}, {"id": "581", "code": "581", "name": "ورق لف هداية", "category": "الهدايا", "cost": 3.25, "wholesale": 4.23, "retail": 7.5, "qty": 60.0}, {"id": "250275", "code": "250275", "name": "دوب قطيفة 250275", "category": "الهدايا", "cost": 185.0, "wholesale": 240.5, "retail": 275.0, "qty": 12.0}, {"id": "582", "code": "582", "name": "استتش ص 220235", "category": "الهدايا", "cost": 160.0, "wholesale": 208.0, "retail": 235.0, "qty": 2.0}, {"id": "583", "code": "583", "name": "دوب قطيفة 170185", "category": "الهدايا", "cost": 115.0, "wholesale": 149.5, "retail": 185.0, "qty": 9.0}, {"id": "584", "code": "584", "name": "عروسة ترتر 180200", "category": "الهدايا", "cost": 130.0, "wholesale": 169.0, "retail": 200.0, "qty": 3.0}, {"id": "585", "code": "585", "name": "عروسة قطيفة 200220", "category": "الهدايا", "cost": 150.0, "wholesale": 195.0, "retail": 220.0, "qty": 2.0}, {"id": "586", "code": "586", "name": "كلب ملون 110125", "category": "الهدايا", "cost": 70.0, "wholesale": 91.0, "retail": 125.0, "qty": 3.0}, {"id": "587", "code": "587", "name": "تلافينو 110125", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 125.0, "qty": 4.0}, {"id": "588", "code": "588", "name": "دوب قطيفة واحد 08090", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 90.0, "qty": 24.0}, {"id": "589", "code": "589", "name": "كورة اليويويو 110120", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 120.0, "qty": 3.0}, {"id": "590", "code": "590", "name": "البطريق 110120", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 120.0, "qty": 0.0}, {"id": "591", "code": "591", "name": "الباندا 170185", "category": "الهدايا", "cost": 115.0, "wholesale": 149.5, "retail": 185.0, "qty": 1.0}, {"id": "592", "code": "592", "name": "اسبايدر مان 110120", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 120.0, "qty": 4.0}, {"id": "593", "code": "593", "name": "جزرة وفراولة 175185", "category": "الهدايا", "cost": 135.0, "wholesale": 175.5, "retail": 185.0, "qty": 0.0}, {"id": "594", "code": "594", "name": "استتش تعليقة 100110", "category": "الهدايا", "cost": 55.0, "wholesale": 71.5, "retail": 110.0, "qty": 5.0}, {"id": "595", "code": "595", "name": "قطيفة شنطة 090100", "category": "الهدايا", "cost": 55.0, "wholesale": 71.5, "retail": 100.0, "qty": 11.0}, {"id": "596", "code": "596", "name": "مج مكسر 125135", "category": "الهدايا", "cost": 95.0, "wholesale": 123.5, "retail": 135.0, "qty": 2.0}, {"id": "597", "code": "597", "name": "مج استتش 125135", "category": "الهدايا", "cost": 95.0, "wholesale": 123.5, "retail": 135.0, "qty": 0.0}, {"id": "598", "code": "598", "name": "مج أورانج 125135", "category": "الهدايا", "cost": 95.0, "wholesale": 123.5, "retail": 135.0, "qty": 0.0}, {"id": "599", "code": "599", "name": "مج ليبوبو حراري 210225", "category": "الهدايا", "cost": 160.0, "wholesale": 208.0, "retail": 225.0, "qty": 3.0}, {"id": "600", "code": "600", "name": "برواز أصفر 05065", "category": "الهدايا", "cost": 37.0, "wholesale": 48.1, "retail": 65.0, "qty": 2.0}, {"id": "601", "code": "601", "name": "مج كابل 330350", "category": "الهدايا", "cost": 275.0, "wholesale": 357.5, "retail": 350.0, "qty": 1.0}, {"id": "602", "code": "602", "name": "مج زجاج فيونكة 110120", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 100.0, "qty": 1.0}, {"id": "603", "code": "603", "name": "ساعة قلب 125135", "category": "الهدايا", "cost": 82.0, "wholesale": 106.6, "retail": 135.0, "qty": 2.0}, {"id": "604", "code": "604", "name": "منبه شخصيات 150165", "category": "الهدايا", "cost": 112.0, "wholesale": 145.6, "retail": 165.0, "qty": 2.0}, {"id": "605", "code": "605", "name": "اسكار بوكس سادة 110125", "category": "الهدايا", "cost": 90.0, "wholesale": 117.0, "retail": 125.0, "qty": 0.0}, {"id": "606", "code": "606", "name": "مج ديجيتال فيونكة 160175", "category": "الهدايا", "cost": 110.0, "wholesale": 143.0, "retail": 175.0, "qty": 6.0}, {"id": "607", "code": "607", "name": "مج ديجيتال 125135", "category": "الهدايا", "cost": 85.0, "wholesale": 110.5, "retail": 135.0, "qty": 3.0}, {"id": "608", "code": "608", "name": "مج حراري سخن وبارد 180200", "category": "الهدايا", "cost": 132.0, "wholesale": 171.6, "retail": 200.0, "qty": 1.0}, {"id": "609", "code": "609", "name": "مج أيس كوفي زجاج 110120", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 100.0, "qty": 5.0}, {"id": "610", "code": "610", "name": "بلورة وردة 110125", "category": "الهدايا", "cost": 85.0, "wholesale": 110.5, "retail": 125.0, "qty": 3.0}, {"id": "611", "code": "611", "name": "أيس كوفي ألوان 110120", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 100.0, "qty": 2.0}, {"id": "612", "code": "612", "name": "مج صيني 090100", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 100.0, "qty": 7.0}, {"id": "613", "code": "613", "name": "مج صيني 08090", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 90.0, "qty": 6.0}, {"id": "614", "code": "614", "name": "مج صيني 090100", "category": "الهدايا", "cost": 69.0, "wholesale": 89.7, "retail": 100.0, "qty": 0.0}, {"id": "615", "code": "615", "name": "مج صيني 100120", "category": "الهدايا", "cost": 85.0, "wholesale": 110.5, "retail": 120.0, "qty": 1.0}, {"id": "616", "code": "616", "name": "صابونة 15", "category": "الهدايا", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 15.0}, {"id": "617", "code": "617", "name": "بلورة قاعدة خشب 190200", "category": "الهدايا", "cost": 125.0, "wholesale": 162.5, "retail": 200.0, "qty": 6.0}, {"id": "618", "code": "618", "name": "بلورة زجاج 235250", "category": "الهدايا", "cost": 195.0, "wholesale": 253.5, "retail": 250.0, "qty": 3.0}, {"id": "619", "code": "619", "name": "ميدالية عروسة 06065", "category": "الهدايا", "cost": 40.0, "wholesale": 52.0, "retail": 65.0, "qty": 12.0}, {"id": "620", "code": "620", "name": "عروسة تاج 03540", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 40.0, "qty": 12.0}, {"id": "621", "code": "621", "name": "ميدالية مراية 08590", "category": "الهدايا", "cost": 60.0, "wholesale": 78.0, "retail": 90.0, "qty": 11.0}, {"id": "622", "code": "622", "name": "ميدالية كريستال زرقا 02530", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 21.0}, {"id": "623", "code": "623", "name": "ميدالية لابوبو 06065", "category": "الهدايا", "cost": 40.0, "wholesale": 52.0, "retail": 65.0, "qty": 20.0}, {"id": "624", "code": "624", "name": "ميدالية سيليكون نور 04550", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 10.0}, {"id": "625", "code": "625", "name": "ميدالية سيليكون عادية 015", "category": "الهدايا", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 110.0}, {"id": "626", "code": "626", "name": "ميدالية فرعوني 06065", "category": "الهدايا", "cost": 45.0, "wholesale": 58.5, "retail": 65.0, "qty": 6.0}, {"id": "627", "code": "627", "name": "ميدالية خرزة زرقا 03540", "category": "الهدايا", "cost": 25.0, "wholesale": 32.5, "retail": 40.0, "qty": 9.0}, {"id": "628", "code": "628", "name": "ساعة أطفال تاتش 02530", "category": "الهدايا", "cost": 18.0, "wholesale": 23.4, "retail": 30.0, "qty": 3.0}, {"id": "629", "code": "629", "name": "ستان رفيع روز", "category": "الهدايا", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 8.0}, {"id": "630", "code": "630", "name": "ستان رفيع بينك", "category": "الهدايا", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 8.0}, {"id": "631", "code": "631", "name": "ستان وسط برجندي", "category": "الهدايا", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 5.0}, {"id": "632", "code": "632", "name": "ستان وسط بينك", "category": "الهدايا", "cost": 8.0, "wholesale": 10.4, "retail": 20.0, "qty": 18.0}, {"id": "633", "code": "633", "name": "ستان عريض كشمير", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 5.0}, {"id": "634", "code": "634", "name": "ولاعة 02530", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 45.0}, {"id": "635", "code": "635", "name": "نظارة فرح 02530", "category": "الهدايا", "cost": 6.0, "wholesale": 7.8, "retail": 30.0, "qty": 5.0}, {"id": "636", "code": "636", "name": "نظارة مقسوم 03035", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 35.0, "qty": 6.0}, {"id": "637", "code": "637", "name": "ساعة أبل 06065", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 65.0, "qty": 8.0}, {"id": "638", "code": "638", "name": "ساعة ألترا 06065", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 65.0, "qty": 11.0}, {"id": "639", "code": "639", "name": "ساعة أطفال 03540", "category": "الهدايا", "cost": 25.0, "wholesale": 32.5, "retail": 40.0, "qty": 10.0}, {"id": "640", "code": "640", "name": "طقم ساعة انسيال 140150", "category": "الهدايا", "cost": 75.0, "wholesale": 97.5, "retail": 150.0, "qty": 3.0}, {"id": "641", "code": "641", "name": "حافظة لف 04550", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 12.0}, {"id": "642", "code": "642", "name": "حافظة 3 قطع 04550", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 12.0}, {"id": "643", "code": "643", "name": "حافظة اسورة معدن 03540", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 40.0, "qty": 3.0}, {"id": "644", "code": "644", "name": "حافظة دبل معدن 07075", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 10.0}, {"id": "645", "code": "645", "name": "حافظة معدن آية الكرسي 07075", "category": "الهدايا", "cost": 45.0, "wholesale": 58.5, "retail": 75.0, "qty": 6.0}, {"id": "646", "code": "646", "name": "حافظة خيوط 01520", "category": "الهدايا", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 45.0}, {"id": "647", "code": "647", "name": "حافظة كابل 03035", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 35.0, "qty": 21.0}, {"id": "648", "code": "648", "name": "حافظة كابل معدن 04550", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 10.0}, {"id": "649", "code": "649", "name": "حافظة قماش كبس 02025", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 12.0}, {"id": "650", "code": "650", "name": "حافظة خيط ألوان 02025", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 12.0}, {"id": "651", "code": "651", "name": "حافظة حجر كريم 07075", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 12.0}, {"id": "652", "code": "652", "name": "حافظة معدن حجر 07075", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 12.0}, {"id": "653", "code": "653", "name": "حزام كاجول ماركة 140150", "category": "الهدايا", "cost": 95.0, "wholesale": 123.5, "retail": 150.0, "qty": 5.0}, {"id": "654", "code": "654", "name": "حزام كلاسيك لوكس 140150", "category": "الهدايا", "cost": 85.0, "wholesale": 110.5, "retail": 150.0, "qty": 6.0}, {"id": "655", "code": "655", "name": "حزام كلاسيك عادي 115125", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 125.0, "qty": 6.0}, {"id": "656", "code": "656", "name": "حزام جرار 140150", "category": "الهدايا", "cost": 80.0, "wholesale": 104.0, "retail": 150.0, "qty": 12.0}, {"id": "657", "code": "657", "name": "كرافة سوستة لف 07580", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 80.0, "qty": 2.0}, {"id": "658", "code": "658", "name": "كرافة زرار هورس 0125130", "category": "الهدايا", "cost": 95.0, "wholesale": 123.5, "retail": 130.0, "qty": 2.0}, {"id": "659", "code": "659", "name": "طقم ساعة شعبي 240250", "category": "الهدايا", "cost": 150.0, "wholesale": 195.0, "retail": 250.0, "qty": 0.0}, {"id": "660", "code": "660", "name": "محفظة جلد 100110", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 110.0, "qty": 20.0}, {"id": "661", "code": "661", "name": "بوكس سلسلة نبيذ 02025", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 9.0}, {"id": "662", "code": "662", "name": "بوكس ساعة لوكس", "category": "الهدايا", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 32.0}, {"id": "663", "code": "663", "name": "بوكس ساعة مطبوع لوكس 03035", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 35.0, "qty": 4.0}, {"id": "664", "code": "664", "name": "بوكس خاتم لوكس 01520", "category": "الهدايا", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 10.0}, {"id": "665", "code": "665", "name": "شنطة كبيرة شعبي 02530", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 10.0}, {"id": "666", "code": "666", "name": "شنطة شعبي وسط 01520", "category": "الهدايا", "cost": 9.0, "wholesale": 11.7, "retail": 20.0, "qty": 4.0}, {"id": "667", "code": "667", "name": "بوكس فئة 60", "category": "الهدايا", "cost": 40.0, "wholesale": 52.0, "retail": 60.0, "qty": 1.0}, {"id": "668", "code": "668", "name": "بوكس فئة 50", "category": "الهدايا", "cost": 40.0, "wholesale": 52.0, "retail": 50.0, "qty": 2.0}, {"id": "669", "code": "669", "name": "بوكس فئة 10", "category": "الهدايا", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 0.0}, {"id": "670", "code": "670", "name": "بوكس فئة 15", "category": "الهدايا", "cost": 5.0, "wholesale": 6.5, "retail": 15.0, "qty": 4.0}, {"id": "671", "code": "671", "name": "بوكس فئة 20", "category": "الهدايا", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 2.0}, {"id": "672", "code": "672", "name": "بوكس فئة 25", "category": "الهدايا", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 0.0}, {"id": "673", "code": "673", "name": "بوكس فئة 30", "category": "الهدايا", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 1.0}, {"id": "674", "code": "674", "name": "بوكس فئة 35", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 35.0, "qty": 0.0}, {"id": "675", "code": "675", "name": "بوكس فئة 40", "category": "الهدايا", "cost": 30.0, "wholesale": 39.0, "retail": 40.0, "qty": 3.0}, {"id": "676", "code": "676", "name": "بوكس فئة 45", "category": "الهدايا", "cost": 40.0, "wholesale": 52.0, "retail": 45.0, "qty": 0.0}, {"id": "677", "code": "677", "name": "بوكس فئة 50", "category": "الهدايا", "cost": 40.0, "wholesale": 52.0, "retail": 50.0, "qty": 7.0}, {"id": "678", "code": "678", "name": "بوكس فئة 65", "category": "الهدايا", "cost": 60.0, "wholesale": 78.0, "retail": 65.0, "qty": 2.0}, {"id": "679", "code": "679", "name": "بوكس فئة 70", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 70.0, "qty": 1.0}, {"id": "680", "code": "680", "name": "بوكس فئة 80", "category": "الهدايا", "cost": 70.0, "wholesale": 91.0, "retail": 80.0, "qty": 2.0}, {"id": "681", "code": "681", "name": "بوكس فئة 90", "category": "الهدايا", "cost": 80.0, "wholesale": 104.0, "retail": 90.0, "qty": 1.0}, {"id": "682", "code": "682", "name": "بوكس فئة 100", "category": "الهدايا", "cost": 90.0, "wholesale": 117.0, "retail": 100.0, "qty": 4.0}, {"id": "683", "code": "683", "name": "بوكس فئة 55", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 55.0, "qty": 2.0}, {"id": "684", "code": "684", "name": "بوكس سداسي برجندي فئة 120", "category": "الهدايا", "cost": 100.0, "wholesale": 130.0, "retail": 120.0, "qty": 1.0}, {"id": "685", "code": "685", "name": "بوكس سداسي برجندي فئة 90", "category": "الهدايا", "cost": 80.0, "wholesale": 104.0, "retail": 90.0, "qty": 0.0}, {"id": "686", "code": "686", "name": "بوكس سداسي برجندي فئة 70", "category": "الهدايا", "cost": 60.0, "wholesale": 78.0, "retail": 70.0, "qty": 1.0}, {"id": "687", "code": "687", "name": "بوكس سداسي برجندي فئة 60", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 60.0, "qty": 1.0}, {"id": "688", "code": "688", "name": "بوكس سداسي برجندي فئة 40", "category": "الهدايا", "cost": 35.0, "wholesale": 45.5, "retail": 40.0, "qty": 1.0}, {"id": "689", "code": "689", "name": "بوكس مدور أزرق فئة 150", "category": "الهدايا", "cost": 130.0, "wholesale": 169.0, "retail": 150.0, "qty": 0.0}, {"id": "690", "code": "690", "name": "بوكس مدور أزرق فئة 100", "category": "الهدايا", "cost": 90.0, "wholesale": 117.0, "retail": 100.0, "qty": 1.0}, {"id": "691", "code": "691", "name": "بوكس مدور أزرق فئة 90", "category": "الهدايا", "cost": 80.0, "wholesale": 104.0, "retail": 90.0, "qty": 1.0}, {"id": "692", "code": "692", "name": "بوكس مربع 150", "category": "الهدايا", "cost": 100.0, "wholesale": 130.0, "retail": 150.0, "qty": 1.0}, {"id": "693", "code": "693", "name": "بوكس مربع فئة 130", "category": "الهدايا", "cost": 90.0, "wholesale": 117.0, "retail": 130.0, "qty": 1.0}, {"id": "694", "code": "694", "name": "بوكس مربع فئة 100", "category": "الهدايا", "cost": 80.0, "wholesale": 104.0, "retail": 100.0, "qty": 1.0}, {"id": "695", "code": "695", "name": "بوكس مربع فئة 80", "category": "الهدايا", "cost": 70.0, "wholesale": 91.0, "retail": 80.0, "qty": 1.0}, {"id": "696", "code": "696", "name": "بوكس مربع فئة 60", "category": "الهدايا", "cost": 50.0, "wholesale": 65.0, "retail": 60.0, "qty": 1.0}, {"id": "697", "code": "697", "name": "ساعة حريمي 265275", "category": "الهدايا", "cost": 165.0, "wholesale": 214.5, "retail": 275.0, "qty": 5.0}, {"id": "698", "code": "698", "name": "ساعة حريمي 240250", "category": "الهدايا", "cost": 120.0, "wholesale": 156.0, "retail": 250.0, "qty": 4.0}, {"id": "699", "code": "699", "name": "ساعة حريمي 42 انسيال 240250", "category": "الهدايا", "cost": 120.0, "wholesale": 156.0, "retail": 250.0, "qty": 11.0}, {"id": "700", "code": "700", "name": "ساعة انسيال حصيرة 190200", "category": "الهدايا", "cost": 100.0, "wholesale": 130.0, "retail": 200.0, "qty": 5.0}, {"id": "701", "code": "701", "name": "ساعة حريمي جلد 110125", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 125.0, "qty": 1.0}, {"id": "702", "code": "702", "name": "ساعة حريمي تاني 140150", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 150.0, "qty": 13.0}, {"id": "703", "code": "703", "name": "ساعة حريمي 150175", "category": "الهدايا", "cost": 65.0, "wholesale": 84.5, "retail": 175.0, "qty": 3.0}, {"id": "704", "code": "704", "name": "ساعة رجالي معدن 300320", "category": "الهدايا", "cost": 175.0, "wholesale": 227.5, "retail": 320.0, "qty": 6.0}, {"id": "705", "code": "705", "name": "ساعة رجالي رولكس 520550", "category": "الهدايا", "cost": 350.0, "wholesale": 455.0, "retail": 550.0, "qty": 2.0}, {"id": "706", "code": "706", "name": "ساعة رجالي معدن تيسوت 530550", "category": "الهدايا", "cost": 335.0, "wholesale": 435.5, "retail": 550.0, "qty": 2.0}, {"id": "707", "code": "707", "name": "ساعة رجالي معدن 280300", "category": "الهدايا", "cost": 150.0, "wholesale": 195.0, "retail": 300.0, "qty": 3.0}, {"id": "708", "code": "708", "name": "ساعة رجالي معدن أسود 320350", "category": "الهدايا", "cost": 200.0, "wholesale": 260.0, "retail": 350.0, "qty": 3.0}, {"id": "709", "code": "709", "name": "ساعة رجالي راري 280300", "category": "الهدايا", "cost": 200.0, "wholesale": 260.0, "retail": 300.0, "qty": 0.0}, {"id": "710", "code": "710", "name": "ساعة رجالي صلب 330350", "category": "الهدايا", "cost": 225.0, "wholesale": 292.5, "retail": 350.0, "qty": 2.0}, {"id": "711", "code": "711", "name": "ساعة رجالي رولكس صلب 330350", "category": "الهدايا", "cost": 195.0, "wholesale": 253.5, "retail": 350.0, "qty": 2.0}, {"id": "712", "code": "712", "name": "ساعة رجالي صلب 300325", "category": "الهدايا", "cost": 185.0, "wholesale": 240.5, "retail": 325.0, "qty": 1.0}, {"id": "713", "code": "713", "name": "ساعة رجالي مستطيل 300325", "category": "الهدايا", "cost": 250.0, "wholesale": 325.0, "retail": 325.0, "qty": 1.0}, {"id": "714", "code": "714", "name": "ساعة رجالي كاسيو ثقل 330350", "category": "الهدايا", "cost": 250.0, "wholesale": 325.0, "retail": 350.0, "qty": 3.0}, {"id": "715", "code": "715", "name": "ساعة رجالي سوت ثقل 330350", "category": "الهدايا", "cost": 250.0, "wholesale": 325.0, "retail": 350.0, "qty": 1.0}, {"id": "716", "code": "716", "name": "ساعة رجالي معدن شوك 250270", "category": "الهدايا", "cost": 135.0, "wholesale": 175.5, "retail": 270.0, "qty": 2.0}, {"id": "717", "code": "717", "name": "ساعة رجالي معدن كلاسيك 250270", "category": "الهدايا", "cost": 135.0, "wholesale": 175.5, "retail": 270.0, "qty": 1.0}, {"id": "718", "code": "718", "name": "ساعة رجالي جلد 2 شاشة 230250", "category": "الهدايا", "cost": 125.0, "wholesale": 162.5, "retail": 250.0, "qty": 5.0}, {"id": "719", "code": "719", "name": "ساعة رجالي سوت 230250", "category": "الهدايا", "cost": 125.0, "wholesale": 162.5, "retail": 250.0, "qty": 1.0}, {"id": "720", "code": "720", "name": "ساعة رجالي جلد مستطيل 200225", "category": "الهدايا", "cost": 110.0, "wholesale": 143.0, "retail": 225.0, "qty": 1.0}, {"id": "721", "code": "721", "name": "أسورة ساعة حريمي 170185", "category": "الهدايا", "cost": 110.0, "wholesale": 143.0, "retail": 185.0, "qty": 5.0}, {"id": "722", "code": "722", "name": "رجالي 200250 محفظة 4", "category": "الهدايا", "cost": 185.0, "wholesale": 240.5, "retail": 250.0, "qty": 5.0}, {"id": "723", "code": "723", "name": "جلد رجالي محفظة 150165", "category": "الهدايا", "cost": 150.0, "wholesale": 195.0, "retail": 165.0, "qty": 3.0}, {"id": "724", "code": "724", "name": "ساعة رجالي معدن 250275", "category": "الهدايا", "cost": 150.0, "wholesale": 195.0, "retail": 275.0, "qty": 9.0}, {"id": "725", "code": "725", "name": "تل ألوان", "category": "الهدايا", "cost": 2.5, "wholesale": 3.25, "retail": 5.0, "qty": 1.0}, {"id": "726", "code": "726", "name": "ورد مجفف", "category": "الهدايا", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 9.0}, {"id": "403", "code": "403", "name": "زينة شخصيات مثلث", "category": "شغل رمضان", "cost": 7.0, "wholesale": 9.1, "retail": 15.0, "qty": 48.0}, {"id": "404", "code": "404", "name": "زينة خيامية ورق خماسي", "category": "شغل رمضان", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 33.0}, {"id": "405", "code": "405", "name": "استيكر رمضان ص 2 قطعة", "category": "شغل رمضان", "cost": 7.0, "wholesale": 9.1, "retail": 10.0, "qty": 2.0}, {"id": "406", "code": "406", "name": "ثوب قماش خيامي", "category": "شغل رمضان", "cost": 17.5, "wholesale": 22.75, "retail": 25.0, "qty": 15.0}, {"id": "407", "code": "407", "name": "استتش على سكوتر", "category": "شغل رمضان", "cost": 126.0, "wholesale": 163.8, "retail": 175.0, "qty": 1.0}, {"id": "408", "code": "408", "name": "استتش راقص", "category": "شغل رمضان", "cost": 159.0, "wholesale": 206.7, "retail": 220.0, "qty": 2.0}, {"id": "409", "code": "409", "name": "زينة خيامي قماش", "category": "شغل رمضان", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 273.0}, {"id": "410", "code": "410", "name": "مؤلفين", "category": "شغل رمضان", "cost": 210.0, "wholesale": 273.0, "retail": 260.0, "qty": 1.0}, {"id": "411", "code": "411", "name": "فيل بكورة نفخ", "category": "شغل رمضان", "cost": 215.0, "wholesale": 279.5, "retail": 280.0, "qty": 2.0}, {"id": "412", "code": "412", "name": "فانوس سمكة", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 250.0, "qty": 2.0}, {"id": "413", "code": "413", "name": "عروسة ع سكوتر", "category": "شغل رمضان", "cost": 170.0, "wholesale": 221.0, "retail": 220.0, "qty": 1.0}, {"id": "414", "code": "414", "name": "استتش ع اسكوتر", "category": "شغل رمضان", "cost": 185.0, "wholesale": 240.5, "retail": 260.0, "qty": 1.0}, {"id": "415", "code": "415", "name": "سائقة ع تورنة", "category": "شغل رمضان", "cost": 185.0, "wholesale": 240.5, "retail": 260.0, "qty": 1.0}, {"id": "416", "code": "416", "name": "مخدة رمضان ص", "category": "شغل رمضان", "cost": 5.0, "wholesale": 6.5, "retail": 15.0, "qty": 23.0}, {"id": "417", "code": "417", "name": "فانوس خشب بقشة", "category": "شغل رمضان", "cost": 120.0, "wholesale": 156.0, "retail": 145.0, "qty": 1.0}, {"id": "418", "code": "418", "name": "فانوس ايكيا معدن", "category": "شغل رمضان", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 8.0}, {"id": "419", "code": "419", "name": "فانوس بيت سفرة ألوان", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 250.0, "qty": 2.0}, {"id": "420", "code": "420", "name": "تختق رمضان + 3 كوب", "category": "شغل رمضان", "cost": 45.0, "wholesale": 58.5, "retail": 60.0, "qty": 1.0}, {"id": "421", "code": "421", "name": "فانوس معدن ذهبي", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 250.0, "qty": 2.0}, {"id": "422", "code": "422", "name": "فانوس معدن ايكيا بيضى", "category": "شغل رمضان", "cost": 60.0, "wholesale": 78.0, "retail": 90.0, "qty": 1.0}, {"id": "423", "code": "423", "name": "مفرش رمضان كريم بلاستيك", "category": "شغل رمضان", "cost": 40.0, "wholesale": 52.0, "retail": 50.0, "qty": 12.0}, {"id": "424", "code": "424", "name": "فانوس ذهبي شخصيات", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 240.0, "qty": 2.0}, {"id": "425", "code": "425", "name": "فانوس أكريليك", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 250.0, "qty": 3.0}, {"id": "426", "code": "426", "name": "رول استيكر 45*3", "category": "شغل رمضان", "cost": 40.0, "wholesale": 52.0, "retail": 45.0, "qty": 3.0}, {"id": "427", "code": "427", "name": "رول استيكر 60*5", "category": "شغل رمضان", "cost": 48.0, "wholesale": 62.4, "retail": 60.0, "qty": 4.0}, {"id": "428", "code": "428", "name": "دوبارة خيط صغير", "category": "شغل رمضان", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 20.0}, {"id": "429", "code": "429", "name": "طقم صواني رمضان 2 قطعة", "category": "شغل رمضان", "cost": 100.0, "wholesale": 130.0, "retail": 120.0, "qty": 1.0}, {"id": "430", "code": "430", "name": "أباجورة رمضان 40سم", "category": "شغل رمضان", "cost": 100.0, "wholesale": 130.0, "retail": 140.0, "qty": 1.0}, {"id": "431", "code": "431", "name": "فانوس بلازما 40 سم", "category": "شغل رمضان", "cost": 100.0, "wholesale": 130.0, "retail": 140.0, "qty": 1.0}, {"id": "432", "code": "432", "name": "نجمة وفانوس أوبال وسط", "category": "شغل رمضان", "cost": 70.0, "wholesale": 91.0, "retail": 85.0, "qty": 3.0}, {"id": "433", "code": "433", "name": "جامع أوبال كبير", "category": "شغل رمضان", "cost": 85.0, "wholesale": 110.5, "retail": 110.0, "qty": 2.0}, {"id": "434", "code": "434", "name": "فانوس نيون كبير", "category": "شغل رمضان", "cost": 195.0, "wholesale": 253.5, "retail": 235.0, "qty": 1.0}, {"id": "435", "code": "435", "name": "فانوس معدن أبيض", "category": "شغل رمضان", "cost": 195.0, "wholesale": 253.5, "retail": 240.0, "qty": 1.0}, {"id": "436", "code": "436", "name": "فانوس شريط ألوان", "category": "شغل رمضان", "cost": 90.0, "wholesale": 117.0, "retail": 125.0, "qty": 5.0}, {"id": "437", "code": "437", "name": "فانوس رمضان كريم مصنف ذهب", "category": "شغل رمضان", "cost": 120.0, "wholesale": 156.0, "retail": 150.0, "qty": 2.0}, {"id": "438", "code": "438", "name": "فانوس معدن ذهبي مخروطي", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 240.0, "qty": 1.0}, {"id": "439", "code": "439", "name": "فانوس صاروخ وسط", "category": "شغل رمضان", "cost": 220.0, "wholesale": 286.0, "retail": 275.0, "qty": 2.0}, {"id": "440", "code": "440", "name": "فانوس بطيخة مرايا", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 240.0, "qty": 1.0}, {"id": "441", "code": "441", "name": "فانوس أكريليك 119", "category": "شغل رمضان", "cost": 250.0, "wholesale": 325.0, "retail": 285.0, "qty": 1.0}, {"id": "442", "code": "442", "name": "فانوس أكريليك أحمر", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 240.0, "qty": 1.0}, {"id": "443", "code": "443", "name": "فانوس ايكيا معدن منور", "category": "شغل رمضان", "cost": 100.0, "wholesale": 130.0, "retail": 130.0, "qty": 1.0}, {"id": "444", "code": "444", "name": "طبلة رمضان", "category": "شغل رمضان", "cost": 20.0, "wholesale": 26.0, "retail": 25.0, "qty": 37.0}, {"id": "445", "code": "445", "name": "طبق تسالي رمضان", "category": "شغل رمضان", "cost": 40.0, "wholesale": 52.0, "retail": 60.0, "qty": 6.0}, {"id": "446", "code": "446", "name": "عياشة مقنع", "category": "شغل رمضان", "cost": 25.0, "wholesale": 32.5, "retail": 40.0, "qty": 10.0}, {"id": "447", "code": "447", "name": "عياشة بلاستيك", "category": "شغل رمضان", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 5.0}, {"id": "448", "code": "448", "name": "مريلة مطبخ رمضان", "category": "شغل رمضان", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 11.0}, {"id": "449", "code": "449", "name": "دلاية خشب ص", "category": "شغل رمضان", "cost": 6.0, "wholesale": 7.8, "retail": 10.0, "qty": 2.0}, {"id": "450", "code": "450", "name": "أشكال هيليوم رمضان كريم", "category": "شغل رمضان", "cost": 15.0, "wholesale": 19.5, "retail": 30.0, "qty": 16.0}, {"id": "451", "code": "451", "name": "دلاية خشب", "category": "شغل رمضان", "cost": 25.0, "wholesale": 32.5, "retail": 35.0, "qty": 1.0}, {"id": "452", "code": "452", "name": "ميدالية خشب رمضان", "category": "شغل رمضان", "cost": 3.0, "wholesale": 3.9, "retail": 5.0, "qty": 38.0}, {"id": "453", "code": "453", "name": "ميدالية سيليكون رمضان", "category": "شغل رمضان", "cost": 10.0, "wholesale": 13.0, "retail": 15.0, "qty": 20.0}, {"id": "454", "code": "454", "name": "فوانيس هلال", "category": "شغل رمضان", "cost": 70.0, "wholesale": 91.0, "retail": 85.0, "qty": 2.0}, {"id": "455", "code": "455", "name": "فليز ريشة ك بورسلين", "category": "شغل رمضان", "cost": 120.0, "wholesale": 156.0, "retail": 150.0, "qty": 2.0}, {"id": "456", "code": "456", "name": "طقم فستان أحمر", "category": "شغل رمضان", "cost": 90.0, "wholesale": 117.0, "retail": 120.0, "qty": 2.0}, {"id": "457", "code": "457", "name": "بوجي", "category": "شغل رمضان", "cost": 90.0, "wholesale": 117.0, "retail": 120.0, "qty": 1.0}, {"id": "458", "code": "458", "name": "فانوس بطيخة راقصة", "category": "شغل رمضان", "cost": 165.0, "wholesale": 214.5, "retail": 200.0, "qty": 1.0}, {"id": "459", "code": "459", "name": "فانوس رونالدو وميسي متحرك", "category": "شغل رمضان", "cost": 165.0, "wholesale": 214.5, "retail": 240.0, "qty": 3.0}, {"id": "460", "code": "460", "name": "فانوس ارتيوب جناح", "category": "شغل رمضان", "cost": 195.0, "wholesale": 253.5, "retail": 250.0, "qty": 2.0}, {"id": "461", "code": "461", "name": "فانوس مدور بناتي", "category": "شغل رمضان", "cost": 200.0, "wholesale": 260.0, "retail": 260.0, "qty": 1.0}, {"id": "462", "code": "462", "name": "فانوس البطريق الراقص", "category": "شغل رمضان", "cost": 150.0, "wholesale": 195.0, "retail": 220.0, "qty": 2.0}, {"id": "463", "code": "463", "name": "فانوس تاج", "category": "شغل رمضان", "cost": 52.0, "wholesale": 67.6, "retail": 70.0, "qty": 2.0}, {"id": "464", "code": "464", "name": "فانوس كارتة طول", "category": "شغل رمضان", "cost": 140.0, "wholesale": 182.0, "retail": 185.0, "qty": 1.0}, {"id": "465", "code": "465", "name": "مدفع رمضان", "category": "شغل رمضان", "cost": 88.0, "wholesale": 114.4, "retail": 120.0, "qty": 3.0}, {"id": "466", "code": "466", "name": "عربية فول توابل", "category": "شغل رمضان", "cost": 35.0, "wholesale": 45.5, "retail": 45.0, "qty": 1.0}, {"id": "467", "code": "467", "name": "فانوس قلوب", "category": "شغل رمضان", "cost": 49.0, "wholesale": 63.7, "retail": 65.0, "qty": 8.0}, {"id": "468", "code": "468", "name": "فانوس الأموي سداسي", "category": "شغل رمضان", "cost": 80.0, "wholesale": 104.0, "retail": 120.0, "qty": 2.0}, {"id": "469", "code": "469", "name": "فانوس الأموي رباعي", "category": "شغل رمضان", "cost": 80.0, "wholesale": 104.0, "retail": 120.0, "qty": 1.0}, {"id": "470", "code": "470", "name": "فانوس سداسي خيامي", "category": "شغل رمضان", "cost": 45.0, "wholesale": 58.5, "retail": 65.0, "qty": 1.0}, {"id": "471", "code": "471", "name": "فانوس خشب كورة بينور", "category": "شغل رمضان", "cost": 20.0, "wholesale": 26.0, "retail": 30.0, "qty": 12.0}, {"id": "472", "code": "472", "name": "فانوس جامع بمكنتين", "category": "شغل رمضان", "cost": 42.0, "wholesale": 54.6, "retail": 65.0, "qty": 1.0}, {"id": "473", "code": "473", "name": "فانوس B", "category": "شغل رمضان", "cost": 50.0, "wholesale": 65.0, "retail": 75.0, "qty": 2.0}, {"id": "474", "code": "474", "name": "فانوس C", "category": "شغل رمضان", "cost": 55.0, "wholesale": 71.5, "retail": 75.0, "qty": 1.0}, {"id": "475", "code": "475", "name": "فانوس شعبي 2106", "category": "شغل رمضان", "cost": 28.0, "wholesale": 36.4, "retail": 45.0, "qty": 4.0}, {"id": "476", "code": "476", "name": "برواز رمضان كريم مضيئ", "category": "شغل رمضان", "cost": 50.0, "wholesale": 65.0, "retail": 70.0, "qty": 2.0}, {"id": "477", "code": "477", "name": "فانوس استاند", "category": "شغل رمضان", "cost": 55.0, "wholesale": 71.5, "retail": 75.0, "qty": 24.0}, {"id": "478", "code": "478", "name": "فانوس استاند B", "category": "شغل رمضان", "cost": 20.0, "wholesale": 26.0, "retail": 40.0, "qty": 47.0}, {"id": "479", "code": "479", "name": "استاند هلال مضيئ", "category": "شغل رمضان", "cost": 30.0, "wholesale": 39.0, "retail": 50.0, "qty": 1.0}, {"id": "480", "code": "480", "name": "زينة شارع", "category": "شغل رمضان", "cost": 4.0, "wholesale": 5.2, "retail": 10.0, "qty": 838.0}, {"id": "771", "code": "771", "name": "فرع زينة فورمة سريع", "category": "شغل رمضان", "cost": 8.5, "wholesale": 11.05, "retail": 15.0, "qty": 24.0}, {"id": "772", "code": "772", "name": "فرع زينة فلة", "category": "شغل رمضان", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 50.0}, {"id": "773", "code": "773", "name": "فرع كلمة رمضان كريم ك", "category": "شغل رمضان", "cost": 17.0, "wholesale": 22.1, "retail": 30.0, "qty": 50.0}, {"id": "774", "code": "774", "name": "فرع كلمة رمضان كريم ص", "category": "شغل رمضان", "cost": 9.0, "wholesale": 11.7, "retail": 20.0, "qty": 50.0}, {"id": "775", "code": "775", "name": "فرع زينة براشوت", "category": "شغل رمضان", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 50.0}, {"id": "776", "code": "776", "name": "فرع زينة بالون ونجمة", "category": "شغل رمضان", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 72.0}, {"id": "777", "code": "777", "name": "فرع زينة زهرة جامبو", "category": "شغل رمضان", "cost": 8.5, "wholesale": 11.05, "retail": 15.0, "qty": 50.0}, {"id": "778", "code": "778", "name": "فرع زينة ترند", "category": "شغل رمضان", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 50.0}, {"id": "779", "code": "779", "name": "فرع زينة الطيارة", "category": "شغل رمضان", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 24.0}, {"id": "780", "code": "780", "name": "فرع زينة جواد بلاك", "category": "شغل رمضان", "cost": 5.0, "wholesale": 6.5, "retail": 10.0, "qty": 24.0}, {"id": "781", "code": "781", "name": "فرع زينة فانوس", "category": "شغل رمضان", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 50.0}, {"id": "782", "code": "782", "name": "فرع زينة نيو فنانيس", "category": "شغل رمضان", "cost": 7.5, "wholesale": 9.75, "retail": 15.0, "qty": 50.0}, {"id": "783", "code": "783", "name": "دلاية جامبو 1 م ورق", "category": "شغل رمضان", "cost": 11.0, "wholesale": 14.3, "retail": 25.0, "qty": 48.0}, {"id": "784", "code": "784", "name": "دلاية ثري دي جليتر ورق", "category": "شغل رمضان", "cost": 10.0, "wholesale": 13.0, "retail": 20.0, "qty": 48.0}, {"id": "785", "code": "785", "name": "دلاية ثري دي جليتر جامبو", "category": "شغل رمضان", "cost": 13.5, "wholesale": 17.55, "retail": 30.0, "qty": 24.0}, {"id": "786", "code": "786", "name": "تارة ثري دي 40سم خشب", "category": "شغل رمضان", "cost": 95.0, "wholesale": 123.5, "retail": 150.0, "qty": 9.0}, {"id": "787", "code": "787", "name": "دلاية متحركة شخصيات خشب", "category": "شغل رمضان", "cost": 65.0, "wholesale": 84.5, "retail": 100.0, "qty": 16.0}, {"id": "788", "code": "788", "name": "استاند خشب ص", "category": "شغل رمضان", "cost": 5.5, "wholesale": 7.15, "retail": 12.5, "qty": 60.0}, {"id": "789", "code": "789", "name": "دلاية 2 دور ص خشب", "category": "شغل رمضان", "cost": 11.0, "wholesale": 14.3, "retail": 15.0, "qty": 41.0}, {"id": "790", "code": "790", "name": "دلاية 2 دور وسط خشب", "category": "شغل رمضان", "cost": 11.0, "wholesale": 14.3, "retail": 20.0, "qty": 19.0}, {"id": "791", "code": "791", "name": "دلاية 3 دور", "category": "شغل رمضان", "cost": 15.0, "wholesale": 19.5, "retail": 25.0, "qty": 48.0}, {"id": "793", "code": "793", "name": "زينة شارع مستورد", "category": "شغل رمضان", "cost": 6.8, "wholesale": 8.84, "retail": 15.0, "qty": 2071.0}];
+
+const STORAGE_KEY = "store_pos_850_v3";
+
+let state = {
+  categories: [...DEFAULT_CATEGORIES],
+  products: JSON.parse(JSON.stringify(INITIAL_850_PRODUCTS)),
+  invoices: [],
+  customers: [],
+  debts: [],
+  purchases: [],
+  expenses: [],
+  marketers: [],
+  firebaseUrl: ""
+};
+
+let cart = [];
+let selectedPayMethod = "نقدي";
+let purLines = [];
+let currentBarcodeProduct = null;
+
+function todayStr() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.add("open");
+}
+
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove("open");
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal.open").forEach(m => m.classList.remove("open"));
+  }
+});
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+      if (!Array.isArray(state.categories) || !state.categories.length) state.categories = [...DEFAULT_CATEGORIES];
+      if (!Array.isArray(state.products) || !state.products.length) state.products = JSON.parse(JSON.stringify(INITIAL_850_PRODUCTS));
+    }
+  } catch (err) {
+    console.error("Load state error:", err);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state.firebaseUrl) {
+      fetch(state.firebaseUrl.replace(/\/$/, "") + "/storeData.json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      }).catch(() => {});
+    }
+  } catch (err) {
+    console.error("Save state error:", err);
+  }
+}
+
+function resetDefault850() {
+  if (!confirm("هل تريد استعادة قائمة الـ 850 صنف الأصلية كاملة بأقسامها السبعة؟")) return;
+  state.categories = [...DEFAULT_CATEGORIES];
+  state.products = JSON.parse(JSON.stringify(INITIAL_850_PRODUCTS));
+  saveState();
+  populateSelects();
+  renderInventory();
+  renderPosProducts();
+  updateStats();
+  showToast("✅ تم تحميل الـ 850 صنف في الـ 7 أقسام بنجاح");
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+}
+
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  const target = document.getElementById(tabId);
+  if (target) target.classList.add("active");
+  if (btnEl) btnEl.classList.add("active");
+
+  if (tabId === "pos") renderPosProducts();
+  if (tabId === "inventory") renderInventory();
+  if (tabId === "invoices") renderInvoices();
+  if (tabId === "installments") renderInstallments();
+  if (tabId === "purchases") renderPurchases();
+  if (tabId === "expenses") renderExpenses();
+  if (tabId === "marketers") renderMarketers();
+  if (tabId === "reports") renderReports();
+}
+
+function populateCategoryDropdowns() {
+  document.querySelectorAll(".cat-dropdown").forEach(sel => {
+    const current = sel.value;
+    sel.innerHTML = `<option value="">كل الأقسام (${state.products.length})</option>` +
+      state.categories.map(c => {
+        const cnt = state.products.filter(p => p.category === c).length;
+        return `<option value="${c}">${c} (${cnt})</option>`;
+      }).join("");
+    if (current) sel.value = current;
+  });
+  document.querySelectorAll(".cat-dropdown-no-all").forEach(sel => {
+    const current = sel.value;
+    sel.innerHTML = state.categories.map(c => `<option value="${c}">${c}</option>`).join("");
+    if (current) sel.value = current;
+  });
+}
+
+function populateSelects() {
+  populateCategoryDropdowns();
+
+  const custOpts = `<option value="">-- اختر العميل --</option>` +
+    state.customers.map(c => `<option value="${c.id}">${c.name} (${c.phone || "بدون هاتف"})</option>`).join("");
+  document.getElementById("posCustomerSelect").innerHTML = custOpts;
+  document.getElementById("directDebtCust").innerHTML = custOpts;
+
+  const mktOpts = `<option value="">-- بدون مسوّق --</option>` +
+    state.marketers.map(m => `<option value="${m.id}">${m.name} (${m.rate}%)</option>`).join("");
+  document.getElementById("posMarketerSelect").innerHTML = mktOpts;
+
+  const purOpts = state.products.map(p => `<option value="${p.id}">${p.code} - ${p.name}</option>`).join("");
+  document.getElementById("purItemSelect").innerHTML = purOpts;
+  syncPurCost();
+}
+
+function updateStats() {
+  document.getElementById("statItems").textContent = state.products.length;
+  document.getElementById("navProdCount").textContent = state.products.length;
+
+  let cashSales = 0;
+  let elecSales = 0;
+  state.invoices.forEach(inv => {
+    if (inv.status === "returned") return;
+    if (inv.payMethod === "نقدي") cashSales += inv.netTotal;
+    else if (inv.payMethod === "محافظ إلكترونية" || inv.payMethod === "إنستا باي") elecSales += inv.netTotal;
+    else if (inv.payMethod === "آجل (قسط)") cashSales += (inv.paid || 0);
+  });
+
+  let collectedInstallments = 0;
+  let totalRemainingDebt = 0;
+  state.debts.forEach(d => {
+    const paid = Number(d.paid || 0);
+    const total = Number(d.total || 0);
+    totalRemainingDebt += Math.max(0, total - paid);
+    if (Array.isArray(d.payments)) {
+      d.payments.forEach(p => {
+        if (!p.isInitial) collectedInstallments += Number(p.amount || 0);
+      });
+    }
+  });
+
+  const cashPurchases = state.purchases
+    .filter(p => p.payType === "نقدي")
+    .reduce((s, p) => s + Number(p.total || 0), 0);
+
+  const totalExpenses = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const netCash = cashSales + collectedInstallments - cashPurchases - totalExpenses;
+
+  document.getElementById("statCash").textContent = netCash.toFixed(2) + " ج.م";
+  document.getElementById("statElec").textContent = elecSales.toFixed(2) + " ج.م";
+  document.getElementById("statDebt").textContent = totalRemainingDebt.toFixed(2) + " ج.م";
+  document.getElementById("statExpenses").textContent = totalExpenses.toFixed(2) + " ج.م";
+}
+
+/* ================= 1. الكاشير ================= */
+function renderPosProducts() {
+  const q = (document.getElementById("posSearch").value || "").trim().toLowerCase();
+  const cat = document.getElementById("posCatFilter").value;
+  const tier = document.getElementById("priceTier").value;
+
+  const filtered = state.products.filter(p => {
+    const matchText = p.name.toLowerCase().includes(q) || String(p.code).toLowerCase().includes(q);
+    const matchCat = !cat || p.category === cat;
+    return matchText && matchCat;
+  });
+
+  const tbody = document.getElementById("posProductList");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد أصناف مطابقة</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice(0, 200).map(p => {
+    const price = tier === "wholesale" ? p.wholesale : p.retail;
+    const lowBadge = p.qty <= 5 ? `<span class="badge b-low">${p.qty}</span>` : p.qty;
+    return `
+      <tr>
+        <td><strong>${p.code}</strong></td>
+        <td>${p.name}</td>
+        <td>${p.category}</td>
+        <td>${lowBadge}</td>
+        <td>
+          <input type="number" id="posPrice_${p.id}" value="${Number(price).toFixed(2)}" step="0.01"
+            style="width:85px; margin:0; padding:4px 6px;">
+        </td>
+        <td>
+          <button type="button" class="btn btn-sm btn-success" onclick="addToCart('${p.id}')">+ أضف</button>
+        </td>
+      </tr>
+    `;
+  }).join("") + (filtered.length > 200 ? `<tr><td colspan="6" style="text-align:center; color:var(--muted);">يتم عرض أول 200 نتيجة من أصل ${filtered.length} — استخدم البحث أو اختر القسم للتصفية</td></tr>` : "");
+}
+
+function handleBarcodeScan(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    triggerBarcodeManual();
+  }
+}
+
+function triggerBarcodeManual() {
+  const input = document.getElementById("barcodeScannerInput");
+  const code = input.value.trim();
+  if (!code) return;
+  const prod = state.products.find(p => String(p.code).toLowerCase() === code.toLowerCase());
+  if (!prod) {
+    showToast("❌ الباركود غير مسجل في المخزون");
+    input.select();
+    return;
+  }
+  addToCart(prod.id, true);
+  input.value = "";
+  input.focus();
+}
+
+function addToCart(prodId, fromBarcode = false) {
+  const prod = state.products.find(p => String(p.id) === String(prodId));
+  if (!prod) return;
+
+  const tier = document.getElementById("priceTier").value;
+  const customInput = document.getElementById(`posPrice_${prod.id}`);
+  const unitPrice = (!fromBarcode && customInput)
+    ? parseFloat(customInput.value) || (tier === "wholesale" ? prod.wholesale : prod.retail)
+    : (tier === "wholesale" ? prod.wholesale : prod.retail);
+
+  const existing = cart.find(c => String(c.id) === String(prod.id));
+  if (existing) {
+    existing.qty += 1;
+    existing.price = unitPrice;
+  } else {
+    cart.push({
+      id: prod.id,
+      code: prod.code,
+      name: prod.name,
+      cost: Number(prod.cost || 0),
+      price: Number(unitPrice),
+      qty: 1
+    });
+  }
+  renderCart();
+  if (fromBarcode) showToast(`تمت إضافة: ${prod.name}`);
+}
+
+function updateCartPrices() {
+  const tier = document.getElementById("priceTier").value;
+  cart.forEach(item => {
+    const prod = state.products.find(p => String(p.id) === String(item.id));
+    if (prod) item.price = tier === "wholesale" ? Number(prod.wholesale) : Number(prod.retail);
+  });
+  renderPosProducts();
+  renderCart();
+}
+
+function changeCartQty(idx, delta) {
+  if (!cart[idx]) return;
+  cart[idx].qty = Math.max(0.01, +(cart[idx].qty + delta).toFixed(2));
+  renderCart();
+}
+
+function setCartQty(idx, val) {
+  const num = parseFloat(val);
+  if (!cart[idx] || isNaN(num) || num <= 0) return;
+  cart[idx].qty = num;
+  renderCart();
+}
+
+function removeCartItem(idx) {
+  cart.splice(idx, 1);
+  renderCart();
+}
+
+function clearCart() {
+  cart = [];
+  document.getElementById("cartDiscount").value = 0;
+  renderCart();
+}
+
+function renderCart() {
+  const tbody = document.getElementById("cartBody");
+  if (!cart.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted);">السلة فارغة</td></tr>`;
+    calcCartTotals();
+    return;
+  }
+  tbody.innerHTML = cart.map((item, idx) => `
+    <tr>
+      <td>${item.name}</td>
+      <td>
+        <div class="qty-ctrl">
+          <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, -1)">-</button>
+          <input type="number" value="${item.qty}" step="any" style="width:52px; margin:0; padding:2px 4px; text-align:center;"
+            onchange="setCartQty(${idx}, this.value)">
+          <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, 1)">+</button>
+        </div>
+      </td>
+      <td>${item.price.toFixed(2)}</td>
+      <td><strong>${(item.price * item.qty).toFixed(2)}</strong></td>
+      <td><button type="button" class="btn btn-sm btn-danger" onclick="removeCartItem(${idx})">×</button></td>
+    </tr>
+  `).join("");
+  calcCartTotals();
+}
+
+function calcCartTotals() {
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const discount = parseFloat(document.getElementById("cartDiscount").value) || 0;
+  const net = Math.max(0, subtotal - discount);
+  document.getElementById("cartNetTotal").value = net.toFixed(2) + " ج.م";
+  calcInstallment();
+  return { subtotal, discount, net };
+}
+
+function selectPayMethod(el) {
+  document.querySelectorAll(".pay-opt").forEach(o => o.classList.remove("selected"));
+  el.classList.add("selected");
+  selectedPayMethod = el.getAttribute("data-pay");
+
+  document.getElementById("installmentBox").style.display = selectedPayMethod === "آجل (قسط)" ? "block" : "none";
+  document.getElementById("elecBox").style.display =
+    (selectedPayMethod === "محافظ إلكترونية" || selectedPayMethod === "إنستا باي") ? "block" : "none";
+  calcInstallment();
+}
+
+function calcInstallment() {
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const discount = parseFloat(document.getElementById("cartDiscount").value) || 0;
+  const net = Math.max(0, subtotal - discount);
+  const paid = parseFloat(document.getElementById("instPaid").value) || 0;
+  const remain = Math.max(0, net - paid);
+  document.getElementById("instRemain").value = remain.toFixed(2) + " ج.م";
+}
+
+function quickAddCustomer() {
+  const name = prompt("أدخل اسم العميل الجديد:");
+  if (!name || !name.trim()) return;
+  const phone = prompt("أدخل رقم الهاتف (اختياري):") || "";
+  const newCust = { id: "C" + Date.now(), name: name.trim(), phone: phone.trim(), note: "" };
+  state.customers.push(newCust);
+  saveState();
+  populateSelects();
+  document.getElementById("posCustomerSelect").value = newCust.id;
+  showToast("تمت إضافة العميل");
+}
+
+function completeSale(shouldPrint) {
+  if (!cart.length) {
+    showToast("⚠️ السلة فارغة، أضف أصنافاً أولاً");
+    return;
+  }
+
+  const { subtotal, discount, net } = calcCartTotals();
+  const marketerId = document.getElementById("posMarketerSelect").value;
+  const marketer = state.marketers.find(m => m.id === marketerId);
+
+  let customerId = "";
+  let customerName = document.getElementById("posWalkInName").value.trim() || "عميل نقدي عام";
+  let paid = net;
+  let remain = 0;
+
+  if (selectedPayMethod === "آجل (قسط)") {
+    customerId = document.getElementById("posCustomerSelect").value;
+    if (!customerId) {
+      showToast("⚠️ اختر العميل أولاً للبيع الآجل");
+      return;
+    }
+    const cust = state.customers.find(c => c.id === customerId);
+    customerName = cust ? cust.name : customerName;
+    paid = parseFloat(document.getElementById("instPaid").value) || 0;
+    remain = Math.max(0, net - paid);
+  }
+
+  cart.forEach(item => {
+    const prod = state.products.find(p => String(p.id) === String(item.id));
+    if (prod) {
+      prod.qty = Math.max(0, +(Number(prod.qty) - item.qty).toFixed(2));
+    }
+  });
+
+  const invoice = {
+    id: "INV-" + String(state.invoices.length + 1001),
+    date: todayStr(),
+    time: new Date().toLocaleTimeString("ar-EG"),
+    customerId,
+    customerName,
+    marketerId: marketer ? marketer.id : "",
+    marketerName: marketer ? marketer.name : "-",
+    marketerCommission: marketer ? +(net * (marketer.rate / 100)).toFixed(2) : 0,
+    payMethod: selectedPayMethod,
+    elecRef: document.getElementById("elecRef").value.trim(),
+    items: JSON.parse(JSON.stringify(cart)),
+    subtotal,
+    discount,
+    netTotal: net,
+    paid,
+    remain,
+    status: "active"
+  };
+
+  state.invoices.unshift(invoice);
+
+  if (selectedPayMethod === "آجل (قسط)" && remain > 0) {
+    state.debts.unshift({
+      id: "D-" + Date.now(),
+      invoiceId: invoice.id,
+      customerId,
+      customerName,
+      total: net,
+      paid,
+      dueDate: document.getElementById("instDueDate").value || todayStr(),
+      payments: paid > 0 ? [{ date: todayStr(), amount: paid, note: "مقدم فاتورة " + invoice.id, isInitial: true }] : []
+    });
+  }
+
+  saveState();
+  clearCart();
+  document.getElementById("instPaid").value = 0;
+  document.getElementById("elecRef").value = "";
+  renderPosProducts();
+  updateStats();
+  showToast(`✅ تم حفظ الفاتورة ${invoice.id} بنجاح`);
+
+  if (shouldPrint) {
+    printThermalInvoice(invoice.id);
+  }
+}
+
+/* ================= 2. المخزون ================= */
+function addNewCategory() {
+  const input = document.getElementById("newCategoryInput");
+  const val = input.value.trim();
+  if (!val) return;
+  if (!state.categories.includes(val)) {
+    state.categories.push(val);
+    saveState();
+    populateCategoryDropdowns();
+    showToast("تمت إضافة التصنيف: " + val);
+  }
+  input.value = "";
+}
+
+function autoCalcWholesale() {
+  const cost = parseFloat(document.getElementById("invCost").value) || 0;
+  document.getElementById("invWholesale").value = (cost * 1.3).toFixed(2);
+}
+
+function saveInventoryItem() {
+  const code = document.getElementById("invCode").value.trim();
+  const name = document.getElementById("invName").value.trim();
+  const category = document.getElementById("invCat").value || state.categories[0];
+  const cost = parseFloat(document.getElementById("invCost").value) || 0;
+  const wholesale = parseFloat(document.getElementById("invWholesale").value) || +(cost * 1.3).toFixed(2);
+  const retail = parseFloat(document.getElementById("invRetail").value) || wholesale;
+  const qty = parseFloat(document.getElementById("invQty").value) || 0;
+
+  if (!code || !name) {
+    showToast("⚠️ أدخل كود الصنف واسمه");
+    return;
+  }
+
+  const existing = state.products.find(p => String(p.code) === code);
+  if (existing) {
+    existing.name = name;
+    existing.category = category;
+    existing.cost = cost;
+    existing.wholesale = wholesale;
+    existing.retail = retail;
+    existing.qty = qty;
+    showToast("✅ تم تحديث بيانات الصنف");
+  } else {
+    state.products.unshift({ id: code, code, name, category, cost, wholesale, retail, qty });
+    showToast("✅ تم إضافة الصنف الجديد");
+  }
+
+  ["invCode", "invName", "invCost", "invWholesale", "invRetail", "invQty"].forEach(id => document.getElementById(id).value = "");
+  saveState();
+  renderInventory();
+  renderPosProducts();
+  populateSelects();
+  updateStats();
+}
+
+function editProductToForm(prodId) {
+  const p = state.products.find(x => String(x.id) === String(prodId));
+  if (!p) return;
+  document.getElementById("invCode").value = p.code;
+  document.getElementById("invName").value = p.name;
+  document.getElementById("invCat").value = p.category;
+  document.getElementById("invCost").value = p.cost;
+  document.getElementById("invWholesale").value = p.wholesale;
+  document.getElementById("invRetail").value = p.retail;
+  document.getElementById("invQty").value = p.qty;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteProduct(prodId) {
+  if (!confirm("هل تريد حذف هذا الصنف نهائياً؟")) return;
+  state.products = state.products.filter(p => String(p.id) !== String(prodId));
+  saveState();
+  renderInventory();
+  renderPosProducts();
+  populateSelects();
+  updateStats();
+  showToast("تم حذف الصنف");
+}
+
+function renderInventory() {
+  const q = (document.getElementById("invSearch").value || "").trim().toLowerCase();
+  const cat = document.getElementById("invCatFilter").value;
+
+  const filtered = state.products.filter(p => {
+    const matchText = p.name.toLowerCase().includes(q) || String(p.code).toLowerCase().includes(q);
+    const matchCat = !cat || p.category === cat;
+    return matchText && matchCat;
+  });
+
+  document.getElementById("invFilteredCount").textContent = filtered.length;
+  const tbody = document.getElementById("inventoryBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">لا توجد أصناف</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(p => {
+    const stockVal = (Number(p.cost) * Number(p.qty)).toFixed(2);
+    return `
+      <tr>
+        <td><strong>${p.code}</strong></td>
+        <td>${p.name}</td>
+        <td>${p.category}</td>
+        <td>${Number(p.cost).toFixed(2)}</td>
+        <td>${Number(p.wholesale).toFixed(2)}</td>
+        <td>${Number(p.retail).toFixed(2)}</td>
+        <td>${p.qty <= 5 ? `<span class="badge b-low">${p.qty}</span>` : p.qty}</td>
+        <td>${stockVal} ج.م</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-sm" style="background:#0369a1;" onclick="openBarcodeModal('${p.id}')">🏷️ باركود</button>
+          <button type="button" class="btn btn-sm btn-accent" onclick="editProductToForm('${p.id}')">✏️</button>
+          <button type="button" class="btn btn-sm btn-danger" onclick="deleteProduct('${p.id}')">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/* ================= الباركود الحراري ================= */
+function openBarcodeModal(prodId) {
+  const prod = state.products.find(p => String(p.id) === String(prodId));
+  if (!prod) return;
+  currentBarcodeProduct = prod;
+  refreshBarcodeModalPreview();
+  openModal("barcodeModal");
+}
+
+function refreshBarcodeModalPreview() {
+  if (!currentBarcodeProduct) return;
+  const priceType = document.getElementById("barcodePriceType").value;
+  let priceHtml = "";
+  if (priceType === "retail") priceHtml = `<div class="b-price">${Number(currentBarcodeProduct.retail).toFixed(2)} ج.م</div>`;
+  if (priceType === "wholesale") priceHtml = `<div class="b-price">${Number(currentBarcodeProduct.wholesale).toFixed(2)} ج.م</div>`;
+
+  document.getElementById("barcodePreviewBox").innerHTML = `
+    <div class="barcode-label" style="border:1px solid #cbd5e1;">
+      <div class="b-title">${currentBarcodeProduct.name}</div>
+      <svg id="previewBarcodeSvg"></svg>
+      ${priceHtml}
+    </div>
+  `;
+  if (window.JsBarcode) {
+    JsBarcode("#previewBarcodeSvg", String(currentBarcodeProduct.code), {
+      format: "CODE128", width: 1.5, height: 32, displayValue: true, fontSize: 11, margin: 2
+    });
+  }
+}
+
+function executeThermalBarcodePrint() {
+  if (!currentBarcodeProduct) return;
+  const copies = Math.min(200, Math.max(1, parseInt(document.getElementById("barcodePrintCopies").value, 10) || 1));
+  const priceType = document.getElementById("barcodePriceType").value;
+  let priceHtml = "";
+  if (priceType === "retail") priceHtml = `<div class="b-price">${Number(currentBarcodeProduct.retail).toFixed(2)} ج.م</div>`;
+  if (priceType === "wholesale") priceHtml = `<div class="b-price">${Number(currentBarcodeProduct.wholesale).toFixed(2)} ج.م</div>`;
+
+  const printZone = document.getElementById("printZone");
+  let html = "";
+  for (let i = 0; i < copies; i++) {
+    html += `
+      <div class="barcode-label">
+        <div class="b-title">${currentBarcodeProduct.name}</div>
+        <svg class="print-barcode-svg"></svg>
+        ${priceHtml}
+      </div>
+    `;
+  }
+  printZone.innerHTML = html;
+  if (window.JsBarcode) {
+    document.querySelectorAll(".print-barcode-svg").forEach(svg => {
+      JsBarcode(svg, String(currentBarcodeProduct.code), {
+        format: "CODE128", width: 1.5, height: 32, displayValue: true, fontSize: 11, margin: 2
+      });
+    });
+  }
+  window.print();
+}
+
+/* ================= 3. الفواتير والمرتجعات ================= */
+function renderInvoices() {
+  const q = (document.getElementById("invHistSearch").value || "").trim().toLowerCase();
+  const pay = document.getElementById("invHistPayFilter").value;
+  const status = document.getElementById("invHistStatusFilter").value;
+  const dt = document.getElementById("invHistDateFilter").value;
+
+  const filtered = state.invoices.filter(inv => {
+    const matchText = inv.id.toLowerCase().includes(q) ||
+      inv.customerName.toLowerCase().includes(q) ||
+      (inv.marketerName || "").toLowerCase().includes(q);
+    const matchPay = !pay || inv.payMethod === pay;
+    const matchStatus = !status || inv.status === status;
+    const matchDate = !dt || inv.date === dt;
+    return matchText && matchPay && matchStatus && matchDate;
+  });
+
+  const tbody = document.getElementById("invoicesBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted);">لا توجد فواتير مسجلة</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(inv => {
+    const badgeClass = inv.payMethod === "نقدي" ? "b-cash" : inv.payMethod === "آجل (قسط)" ? "b-inst" : "b-elec";
+    const statusBadge = inv.status === "returned"
+      ? `<span class="badge b-ret">مرتجع</span>`
+      : `<span class="badge b-cash">مكتملة</span>`;
+    return `
+      <tr>
+        <td><strong>${inv.id}</strong></td>
+        <td>${inv.date}</td>
+        <td>${inv.customerName}</td>
+        <td>${inv.marketerName || "-"}</td>
+        <td><span class="badge ${badgeClass}">${inv.payMethod}</span></td>
+        <td><strong>${Number(inv.netTotal).toFixed(2)} ج.م</strong></td>
+        <td>${statusBadge}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-sm" onclick="viewInvoiceModal('${inv.id}')">👁️ عرض</button>
+          <button type="button" class="btn btn-sm" style="background:#0369a1;" onclick="printThermalInvoice('${inv.id}')">🖨️</button>
+          ${inv.status !== "returned" ? `<button type="button" class="btn btn-sm btn-danger" onclick="returnInvoice('${inv.id}')">↩️ مرتجع</button>` : ""}
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function viewInvoiceModal(invId) {
+  const inv = state.invoices.find(i => i.id === invId);
+  if (!inv) return;
+
+  const rows = inv.items.map(it => `
+    <tr>
+      <td>${it.name}</td>
+      <td>${it.qty}</td>
+      <td>${Number(it.price).toFixed(2)}</td>
+      <td>${(it.qty * it.price).toFixed(2)}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("invoicePreviewArea").innerHTML = `
+    <h3>فاتورة رقم: ${inv.id}</h3>
+    <p>التاريخ: ${inv.date} | العميل: <strong>${inv.customerName}</strong> | الدفع: ${inv.payMethod}</p>
+    <table>
+      <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="margin-top:10px;">
+      الإجمالي قبل الخصم: ${inv.subtotal.toFixed(2)} ج.م |
+      الخصم: ${inv.discount.toFixed(2)} ج.م |
+      <strong>الصافي: ${inv.netTotal.toFixed(2)} ج.م</strong>
+    </p>
+  `;
+
+  document.getElementById("thermalInvBtn").onclick = () => printThermalInvoice(inv.id);
+  document.getElementById("waShareBtn").onclick = () => {
+    const text = `فاتورة رقم ${inv.id}\nالعميل: ${inv.customerName}\nالتاريخ: ${inv.date}\nالصافي: ${inv.netTotal.toFixed(2)} ج.م`;
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+  };
+  openModal("invoiceModal");
+}
+
+function printThermalInvoice(invId) {
+  const inv = state.invoices.find(i => i.id === invId);
+  if (!inv) return;
+
+  const rows = inv.items.map(it => `
+    <tr>
+      <td>${it.name}</td>
+      <td>${it.qty}</td>
+      <td>${Number(it.price).toFixed(2)}</td>
+      <td>${(it.qty * it.price).toFixed(2)}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("printZone").innerHTML = `
+    <div class="thermal-receipt">
+      <h3>فاتورة مبيعات</h3>
+      <p>رقم: ${inv.id} | ${inv.date}</p>
+      <p>العميل: ${inv.customerName}</p>
+      <p>طريقة الدفع: ${inv.payMethod}</p>
+      <table>
+        <thead><tr><th>الصنف</th><th>ك</th><th>سعر</th><th>إجمالي</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p>الإجمالي: ${inv.subtotal.toFixed(2)} ج.م</p>
+      <p>الخصم: ${inv.discount.toFixed(2)} ج.م</p>
+      <p><strong>الصافي: ${inv.netTotal.toFixed(2)} ج.م</strong></p>
+      ${inv.remain > 0 ? `<p>المدفوع: ${inv.paid.toFixed(2)} | المتبقي: ${inv.remain.toFixed(2)}</p>` : ""}
+      <p>شكراً لتعاملكم معنا</p>
+    </div>
+  `;
+  window.print();
+}
+
+function returnInvoice(invId) {
+  if (!confirm("هل تريد تحويل هذه الفاتورة إلى مرتجع وإعادة الكميات للمخزون؟")) return;
+  const inv = state.invoices.find(i => i.id === invId);
+  if (!inv || inv.status === "returned") return;
+
+  inv.status = "returned";
+  inv.items.forEach(it => {
+    const prod = state.products.find(p => String(p.id) === String(it.id));
+    if (prod) prod.qty = +(Number(prod.qty) + Number(it.qty)).toFixed(2);
+  });
+
+  state.debts = state.debts.filter(d => d.invoiceId !== inv.id);
+  saveState();
+  renderInvoices();
+  renderInventory();
+  renderPosProducts();
+  updateStats();
+  showToast("↩️ تم تنفيذ المرتجع وإعادة الأصناف للمخزون");
+}
+
+/* ================= 4. العملاء والمديونيات ================= */
+function addCustomer() {
+  const name = document.getElementById("custName").value.trim();
+  const phone = document.getElementById("custPhone").value.trim();
+  const note = document.getElementById("custNote").value.trim();
+  if (!name) {
+    showToast("⚠️ أدخل اسم العميل");
+    return;
+  }
+  state.customers.push({ id: "C" + Date.now(), name, phone, note });
+  ["custName", "custPhone", "custNote"].forEach(id => document.getElementById(id).value = "");
+  saveState();
+  populateSelects();
+  renderInstallments();
+  showToast("✅ تم حفظ العميل");
+}
+
+function addDirectDebt() {
+  const customerId = document.getElementById("directDebtCust").value;
+  const amount = parseFloat(document.getElementById("directDebtAmount").value) || 0;
+  const paid = parseFloat(document.getElementById("directDebtPaid").value) || 0;
+  const dueDate = document.getElementById("directDebtDue").value || todayStr();
+
+  if (!customerId || amount <= 0) {
+    showToast("⚠️ اختر العميل وأدخل قيمة المديونية");
+    return;
+  }
+  const cust = state.customers.find(c => c.id === customerId);
+  state.debts.unshift({
+    id: "D-" + Date.now(),
+    invoiceId: "مديونية مباشرة",
+    customerId,
+    customerName: cust ? cust.name : "عميل",
+    total: amount,
+    paid,
+    dueDate,
+    payments: paid > 0 ? [{ date: todayStr(), amount: paid, note: "دفعة مقدمة", isInitial: true }] : []
+  });
+
+  document.getElementById("directDebtAmount").value = "";
+  document.getElementById("directDebtPaid").value = "0";
+  saveState();
+  renderInstallments();
+  updateStats();
+  showToast("✅ تم تسجيل المديونية");
+}
+
+function collectInstallment(debtId) {
+  const debt = state.debts.find(d => d.id === debtId);
+  if (!debt) return;
+  const remain = Math.max(0, Number(debt.total) - Number(debt.paid));
+  if (remain <= 0) {
+    showToast("هذه المديونية مسددة بالكامل");
+    return;
+  }
+  const valStr = prompt(`المتبقي على ${debt.customerName}: ${remain.toFixed(2)} ج.م\nأدخل مبلغ التحصيل:`, remain.toFixed(2));
+  if (!valStr) return;
+  const amt = parseFloat(valStr);
+  if (isNaN(amt) || amt <= 0 || amt > remain) {
+    showToast("⚠️ مبلغ غير صحيح");
+    return;
+  }
+  debt.paid = +(Number(debt.paid) + amt).toFixed(2);
+  if (!Array.isArray(debt.payments)) debt.payments = [];
+  debt.payments.push({ date: todayStr(), amount: amt, note: "تحصيل قسط", isInitial: false });
+  saveState();
+  renderInstallments();
+  updateStats();
+  showToast(`✅ تم تحصيل ${amt.toFixed(2)} ج.م`);
+}
+
+function showDebtPayments(debtId) {
+  const debt = state.debts.find(d => d.id === debtId);
+  if (!debt) return;
+  document.getElementById("paymentsModalTitle").textContent = `📜 سجل تحصيل العميل: ${debt.customerName}`;
+  const list = debt.payments || [];
+  document.getElementById("paymentsModalBody").innerHTML = list.length
+    ? `<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>` +
+      list.map(p => `<tr><td>${p.date}</td><td><strong>${Number(p.amount).toFixed(2)} ج.م</strong></td><td>${p.note || "-"}</td></tr>`).join("") +
+      `</tbody></table>`
+    : `<p style="color:var(--muted);">لا توجد دفعات مسجلة بعد.</p>`;
+  openModal("paymentsModal");
+}
+
+function renderInstallments() {
+  const q = (document.getElementById("debtSearch").value || "").trim().toLowerCase();
+  const tbody = document.getElementById("installmentsBody");
+
+  const filtered = state.debts.filter(d => d.customerName.toLowerCase().includes(q));
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد مديونيات مسجلة</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(d => {
+    const cust = state.customers.find(c => c.id === d.customerId);
+    const remain = Math.max(0, Number(d.total) - Number(d.paid));
+    return `
+      <tr>
+        <td><strong>${d.customerName}</strong><br><small style="color:var(--muted);">${d.invoiceId}</small></td>
+        <td>${cust && cust.phone ? cust.phone : "-"}</td>
+        <td>${Number(d.total).toFixed(2)} ج.م</td>
+        <td>${Number(d.paid).toFixed(2)} ج.م</td>
+        <td><strong style="color:${remain > 0 ? "var(--danger)" : "var(--success)"}">${remain.toFixed(2)} ج.م</strong></td>
+        <td>${d.dueDate || "-"}</td>
+        <td style="white-space:nowrap;">
+          ${remain > 0 ? `<button type="button" class="btn btn-sm btn-success" onclick="collectInstallment('${d.id}')">💵 تحصيل</button>` : `<span class="badge b-cash">مسدد</span>`}
+          <button type="button" class="btn btn-sm" onclick="showDebtPayments('${d.id}')">📜 السجل</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/* ================= 5. المشتريات ================= */
+function syncPurCost() {
+  const id = document.getElementById("purItemSelect").value;
+  const prod = state.products.find(p => String(p.id) === String(id));
+  if (prod) document.getElementById("purCost").value = prod.cost;
+}
+
+function addPurLine() {
+  const id = document.getElementById("purItemSelect").value;
+  const prod = state.products.find(p => String(p.id) === String(id));
+  const qty = parseFloat(document.getElementById("purQty").value) || 0;
+  const cost = parseFloat(document.getElementById("purCost").value) || 0;
+  if (!prod || qty <= 0) {
+    showToast("⚠️ اختر الصنف وأدخل كمية صحيحة");
+    return;
+  }
+  purLines.push({ id: prod.id, name: prod.name, qty, cost });
+  renderPurLines();
+}
+
+function renderPurLines() {
+  const tbody = document.getElementById("purLinesBody");
+  tbody.innerHTML = purLines.map((l, idx) => `
+    <tr>
+      <td>${l.name}</td>
+      <td>${l.qty}</td>
+      <td>${l.cost.toFixed(2)}</td>
+      <td>${(l.qty * l.cost).toFixed(2)}</td>
+      <td><button type="button" class="btn btn-sm btn-danger" onclick="purLines.splice(${idx},1); renderPurLines();">×</button></td>
+    </tr>
+  `).join("");
+  const total = purLines.reduce((s, l) => s + l.qty * l.cost, 0);
+  document.getElementById("purTotalLabel").textContent = `إجمالي فاتورة الشراء: ${total.toFixed(2)} ج.م`;
+}
+
+function savePurchaseInvoice() {
+  if (!purLines.length) {
+    showToast("⚠️ أضف أصنافاً لفاتورة الشراء أولاً");
+    return;
+  }
+  const supplier = document.getElementById("purSupplier").value.trim() || "مورد عام";
+  const date = document.getElementById("purDate").value || todayStr();
+  const payType = document.getElementById("purPayType").value;
+  const total = purLines.reduce((s, l) => s + l.qty * l.cost, 0);
+
+  purLines.forEach(line => {
+    const prod = state.products.find(p => String(p.id) === String(line.id));
+    if (prod) {
+      prod.qty = +(Number(prod.qty) + Number(line.qty)).toFixed(2);
+      if (line.cost > 0) {
+        prod.cost = line.cost;
+        prod.wholesale = +(line.cost * 1.3).toFixed(2);
+      }
+    }
+  });
+
+  state.purchases.unshift({
+    id: "PUR-" + (state.purchases.length + 101),
+    date,
+    supplier,
+    payType,
+    total,
+    items: JSON.parse(JSON.stringify(purLines))
+  });
+
+  purLines = [];
+  renderPurLines();
+  saveState();
+  renderPurchases();
+  renderInventory();
+  renderPosProducts();
+  updateStats();
+  showToast("✅ تم حفظ فاتورة المشتريات وتحديث المخزون");
+}
+
+function renderPurchases() {
+  const tbody = document.getElementById("purchasesHistoryBody");
+  if (!state.purchases.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد فواتير مشتريات</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.purchases.map(p => `
+    <tr>
+      <td><strong>${p.id}</strong></td>
+      <td>${p.date}</td>
+      <td>${p.supplier}</td>
+      <td>${p.payType}</td>
+      <td><strong>${Number(p.total).toFixed(2)} ج.م</strong></td>
+      <td>${p.items.map(i => `${i.name} (${i.qty})`).join("، ")}</td>
+    </tr>
+  `).join("");
+}
+
+/* ================= 6. المصروفات ================= */
+function addExpense() {
+  const category = document.getElementById("expCategory").value;
+  const amount = parseFloat(document.getElementById("expAmount").value) || 0;
+  const date = document.getElementById("expDate").value || todayStr();
+  const note = document.getElementById("expNote").value.trim();
+
+  if (amount <= 0) {
+    showToast("⚠️ أدخل مبلغ المصروف");
+    return;
+  }
+
+  state.expenses.unshift({ id: "EXP-" + Date.now(), category, amount, date, note });
+  document.getElementById("expAmount").value = "";
+  document.getElementById("expNote").value = "";
+  saveState();
+  renderExpenses();
+  updateStats();
+  showToast("✅ تم تسجيل المصروف");
+}
+
+function deleteExpense(id) {
+  state.expenses = state.expenses.filter(e => e.id !== id);
+  saveState();
+  renderExpenses();
+  updateStats();
+}
+
+function renderExpenses() {
+  const dt = document.getElementById("expDateFilter").value;
+  const filtered = state.expenses.filter(e => !dt || e.date === dt);
+  const tbody = document.getElementById("expensesBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد مصروفات</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(e => `
+    <tr>
+      <td>${e.date}</td>
+      <td>${e.category}</td>
+      <td><strong style="color:var(--danger);">${Number(e.amount).toFixed(2)} ج.م</strong></td>
+      <td>${e.note || "-"}</td>
+      <td><button type="button" class="btn btn-sm btn-danger" onclick="deleteExpense('${e.id}')">🗑️</button></td>
+    </tr>
+  `).join("");
+}
+
+/* ================= 7. المسوّقين ================= */
+function addMarketer() {
+  const name = document.getElementById("mktName").value.trim();
+  const phone = document.getElementById("mktPhone").value.trim();
+  const rate = parseFloat(document.getElementById("mktRate").value) || 0;
+  if (!name) {
+    showToast("⚠️ أدخل اسم المسوّق");
+    return;
+  }
+  state.marketers.push({ id: "M" + Date.now(), name, phone, rate });
+  document.getElementById("mktName").value = "";
+  document.getElementById("mktPhone").value = "";
+  saveState();
+  populateSelects();
+  renderMarketers();
+  showToast("✅ تم حفظ المسوّق");
+}
+
+function deleteMarketer(id) {
+  state.marketers = state.marketers.filter(m => m.id !== id);
+  saveState();
+  populateSelects();
+  renderMarketers();
+}
+
+function renderMarketers() {
+  const tbody = document.getElementById("marketersBody");
+  if (!state.marketers.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا يوجد مسوّقون مسجلون</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.marketers.map(m => {
+    const mInvoices = state.invoices.filter(inv => inv.status !== "returned" && inv.marketerId === m.id);
+    const totalSales = mInvoices.reduce((s, inv) => s + Number(inv.netTotal || 0), 0);
+    const commission = totalSales * (Number(m.rate) / 100);
+    return `
+      <tr>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.phone || "-"}</td>
+        <td>${m.rate}%</td>
+        <td>${mInvoices.length}</td>
+        <td>${totalSales.toFixed(2)} ج.م</td>
+        <td><strong style="color:var(--success);">${commission.toFixed(2)} ج.م</strong></td>
+        <td><button type="button" class="btn btn-sm btn-danger" onclick="deleteMarketer('${m.id}')">🗑️</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/* ================= 8. التقارير ================= */
+function clearReportDates() {
+  document.getElementById("repFrom").value = "";
+  document.getElementById("repTo").value = "";
+  renderReports();
+}
+
+function renderReports() {
+  const from = document.getElementById("repFrom").value;
+  const to = document.getElementById("repTo").value;
+
+  const activeInvoices = state.invoices.filter(inv => {
+    if (inv.status === "returned") return false;
+    if (from && inv.date < from) return false;
+    if (to && inv.date > to) return false;
+    return true;
+  });
+
+  const periodExpenses = state.expenses.filter(e => {
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    return true;
+  });
+
+  let totalSales = 0;
+  let totalCost = 0;
+  const itemSalesMap = {};
+
+  activeInvoices.forEach(inv => {
+    totalSales += Number(inv.netTotal || 0);
+    inv.items.forEach(it => {
+      const lineRev = Number(it.price) * Number(it.qty);
+      const lineCost = Number(it.cost || 0) * Number(it.qty);
+      totalCost += lineCost;
+      if (!itemSalesMap[it.name]) itemSalesMap[it.name] = { qty: 0, rev: 0, profit: 0 };
+      itemSalesMap[it.name].qty += Number(it.qty);
+      itemSalesMap[it.name].rev += lineRev;
+      itemSalesMap[it.name].profit += (lineRev - lineCost);
+    });
+  });
+
+  const expensesSum = periodExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const grossProfit = totalSales - totalCost;
+  const netProfit = grossProfit - expensesSum;
+
+  document.getElementById("reportSummaryGrid").innerHTML = `
+    <div class="stat-box"><small>عدد الفواتير</small><strong>${activeInvoices.length}</strong></div>
+    <div class="stat-box" style="border-color:#16a34a"><small>إجمالي المبيعات</small><strong>${totalSales.toFixed(2)} ج.م</strong></div>
+    <div class="stat-box" style="border-color:#2563eb"><small>مجمل الربح</small><strong>${grossProfit.toFixed(2)} ج.م</strong></div>
+    <div class="stat-box" style="border-color:#dc2626"><small>المصروفات</small><strong>${expensesSum.toFixed(2)} ج.م</strong></div>
+    <div class="stat-box" style="border-color:#0f766e"><small>صافي الربح النهائي</small><strong>${netProfit.toFixed(2)} ج.م</strong></div>
+  `;
+
+  const catMap = {};
+  state.products.forEach(p => {
+    if (!catMap[p.category]) catMap[p.category] = { count: 0, pieces: 0, costVal: 0, retailVal: 0 };
+    catMap[p.category].count += 1;
+    catMap[p.category].pieces += Number(p.qty || 0);
+    catMap[p.category].costVal += Number(p.cost || 0) * Number(p.qty || 0);
+    catMap[p.category].retailVal += Number(p.retail || 0) * Number(p.qty || 0);
+  });
+
+  document.getElementById("repCatBody").innerHTML = Object.entries(catMap).map(([cat, v]) => `
+    <tr>
+      <td><strong>${cat}</strong></td>
+      <td>${v.count}</td>
+      <td>${v.pieces.toFixed(0)}</td>
+      <td>${v.costVal.toFixed(2)}</td>
+      <td>${v.retailVal.toFixed(2)}</td>
+    </tr>
+  `).join("");
+
+  const topItems = Object.entries(itemSalesMap).sort((a, b) => b[1].rev - a[1].rev).slice(0, 20);
+  document.getElementById("repTopItemsBody").innerHTML = topItems.length
+    ? topItems.map(([name, v]) => `
+        <tr>
+          <td>${name}</td>
+          <td>${v.qty}</td>
+          <td>${v.rev.toFixed(2)}</td>
+          <td><strong style="color:var(--success);">${v.profit.toFixed(2)}</strong></td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد مبيعات في هذه الفترة</td></tr>`;
+}
+
+function shareReportWhatsApp() {
+  const summary = document.getElementById("reportSummaryGrid").innerText.replace(/\n+/g, " | ");
+  window.open("https://wa.me/?text=" + encodeURIComponent("📊 تقرير المتجر:\n" + summary), "_blank");
+}
+
+function printThermalReport() {
+  const summary = document.getElementById("reportSummaryGrid").innerHTML;
+  document.getElementById("printZone").innerHTML = `
+    <div class="thermal-receipt">
+      <h3>تقرير ملخص المتجر</h3>
+      <p>التاريخ: ${todayStr()}</p>
+      <div>${summary}</div>
+    </div>
+  `;
+  window.print();
+}
+
+/* ================= النسخ الاحتياطي و Firebase ================= */
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `store-backup-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (Array.isArray(data)) {
+        state.products = data;
+      } else {
+        state = { ...state, ...data };
+      }
+      saveState();
+      populateSelects();
+      renderPosProducts();
+      renderInventory();
+      updateStats();
+      showToast("✅ تم استيراد البيانات بنجاح");
+    } catch (err) {
+      showToast("❌ ملف غير صالح");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function openFirebaseModal() {
+  document.getElementById("fbUrlInput").value = state.firebaseUrl || "";
+  openModal("firebaseModal");
+}
+
+function saveFirebaseConfig() {
+  state.firebaseUrl = document.getElementById("fbUrlInput").value.trim();
+  saveState();
+  document.getElementById("syncStatus").textContent = state.firebaseUrl
+    ? "وضع الحفظ: متصل بـ Firebase Realtime Database"
+    : "وضع الحفظ: محلي تلقائي (LocalStorage)";
+  closeModal("firebaseModal");
+  showToast("تم حفظ إعدادات المزامنة");
+}
+
+/* ================= التشغيل الأولي ================= */
+function initApp() {
+  loadState();
+  const today = todayStr();
+  ["instDueDate", "directDebtDue", "purDate", "expDate"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = today;
+  });
+
+  populateSelects();
+  renderPosProducts();
+  renderCart();
+  renderInventory();
+  updateStats();
+}
+
+window.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>
